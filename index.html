@@ -516,15 +516,6 @@
           <button type="button" class="btn ai" id="underAiHomeBtn">✦ Prova la nostra AI</button>
         </div>
 
-        <form class="searchbar" id="searchForm">
-          <div class="grow">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-            <input type="search" id="searchInput" placeholder="Cerca post, tag, categorie…" aria-label="Cerca nel forum" />
-          </div>
-          <button type="submit" class="btn">Cerca</button>
-          <button type="button" class="btn ai" id="aiSearchBtn">✦ Ricerca AI</button>
-        </form>
-        <div class="ai-note" id="aiNote" role="status"></div>
 
         <div class="fav-strip" id="favStrip"></div>
 
@@ -1736,7 +1727,7 @@
         $("catGrid").innerHTML = html;
         document.querySelectorAll("[data-cat]").forEach(function (b) {
           b.addEventListener("click", function () {
-            state.category = b.getAttribute("data-cat"); state.aiQuery = ""; $("aiNote").classList.remove("show");
+            state.category = b.getAttribute("data-cat"); state.aiQuery = "";
             renderAll();
           });
         });
@@ -1780,7 +1771,7 @@
           af.classList.add("show");
           af.innerHTML = '<span>Filtro attivo: <strong>' + esc(state.tag ? "#" + state.tag : (state.aiQuery || state.query)) + '</strong></span><button class="btn sm" id="clearFilter">✕ Mostra tutto</button>';
           $("clearFilter").addEventListener("click", function () {
-            state.tag = null; state.query = ""; state.aiQuery = ""; state.category = "Tutte"; $("searchInput").value = ""; $("aiNote").classList.remove("show"); renderAll();
+            state.tag = null; state.query = ""; state.aiQuery = ""; state.category = "Tutte"; renderAll();
           });
         } else { af.classList.remove("show"); af.innerHTML = ""; }
         if (!list.length) {
@@ -2120,32 +2111,6 @@
           return { p: p, s: s };
         }).filter(function (r) { return r.s > 0; }).sort(function (a, b) { return b.s - a.s || b.p.score - a.p.score; });
       }
-      $("searchForm").addEventListener("submit", function (e) {
-        e.preventDefault();
-        state.query = $("searchInput").value.trim(); state.aiQuery = ""; state.tag = null; state.category = "Tutte";
-        $("aiNote").classList.remove("show");
-        renderAll();
-      });
-      $("aiSearchBtn").addEventListener("click", function () {
-        var q = $("searchInput").value.trim();
-        if (!q) { toast("Scrivi prima cosa stai cercando, poi tocca Ricerca AI"); $("searchInput").focus(); return; }
-        state.aiQuery = q; state.query = ""; state.tag = null; state.category = "Tutte";
-        var results = aiScore(q);
-        var note = $("aiNote");
-        note.classList.add("show");
-        if (results.length) {
-          var cats = {};
-          results.forEach(function (r) { cats[r.p.category] = true; });
-          var related = expandedTermsList(q, 8);
-          note.innerHTML = "<strong>✦ Ricerca AI:</strong> ho interpretato “" + esc(q) + "” e ho cercato in titolo, testo, tag e categoria anche con concetti collegati" +
-            (related.length ? " (" + esc(related.join(", ")) + ")" : "") + ". " +
-            "Ho trovato <strong>" + results.length + " post</strong> in: " + Object.keys(cats).join(", ") + ". I risultati sono ordinati per pertinenza, non per data.";
-        } else {
-          var related2 = expandedTermsList(q, 8);
-          note.innerHTML = "<strong>✦ Ricerca AI:</strong> ho interpretato “" + esc(q) + "”" + (related2.length ? " e ho cercato anche: " + esc(related2.join(", ")) + "," : "") + " ma nessun post parla di questo argomento. Prova con parole diverse… oppure apri tu il primo post!";
-        }
-        renderAll();
-      });
       document.querySelectorAll("[data-sort]").forEach(function (b) {
         b.addEventListener("click", function () {
           state.sort = b.getAttribute("data-sort");
