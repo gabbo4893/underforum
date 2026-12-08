@@ -566,6 +566,11 @@
       <section class="view" id="view-classifica">
         <h1 class="page-title">Classifica — Chi aiuta di più</h1>
         <p class="page-sub">Gli utenti con più punti reputazione: si guadagnano con post votati, commenti utili e risposte segnate come Soluzione. Tocca un nome per aprire il suo profilo.</p>
+        <form id="userSearchForm" style="display:flex;gap:.5rem;margin-bottom:.6rem">
+          <input class="input" id="userSearchInput" type="search" placeholder="Cerca un utente per nickname…" aria-label="Cerca un utente per nickname" autocomplete="off" style="flex:1" />
+          <button class="btn" type="submit">Cerca</button>
+        </form>
+        <p id="userSearchNote" style="margin:0 0 .9rem;color:var(--muted);font-size:.88rem"></p>
         <div id="leaderboardBody"></div>
       </section>
 
@@ -920,6 +925,7 @@
         tag: null,
         query: "",
         aiQuery: "",
+        userSearch: "",   // ricerca utente per nickname in Classifica
         sort: "recenti",
         saved: {},             // id post -> true
         blocked: [],           // nickname bloccati
@@ -2683,13 +2689,32 @@
         Object.keys(AUTHOR_REP).forEach(function (n) { map[n] = true; });
         posts.forEach(function (p) { if (p.author) map[p.author] = true; p.comments.forEach(function (c) { if (c.author) map[c.author] = true; }); });
         if (state.user) map[state.user.nickname] = true;
+        state.users.forEach(function (u) { if (u.nickname) map[u.nickname] = true; });
         return Object.keys(map).filter(function (n) { return state.blocked.indexOf(n) === -1; }).map(function (n) {
           var st = profileStatsFor(n); return { nick: n, points: repOf(n), posts: st.posts, comments: st.comments, solutions: st.solutions };
         }).sort(function (a, b) { return b.points - a.points || b.solutions - a.solutions; });
       }
       function renderLeaderboard() {
         var data = leaderboardData();
-        if (!data.length) { $("leaderboardBody").innerHTML = '<div class="empty-box"><strong>Classifica vuota</strong>Nessun utente da mostrare.</div>'; return; }
+        /* Ricerca utente per nickname: filtra la lista mentre scrivi
+           (ignora maiuscole e accenti, es. "nicolo" trova "Nicolò"). */
+        var qRaw = (state.userSearch || "").trim();
+        var q = normalizeSearchText(qRaw);
+        if (q) data = data.filter(function (r) { return normalizeSearchText(r.nick).indexOf(q) !== -1; });
+        var form = $("userSearchForm");
+        if (form && !form.dataset.bound) {
+          form.dataset.bound = "1";
+          form.addEventListener("submit", function (e) { e.preventDefault(); state.userSearch = $("userSearchInput").value; renderLeaderboard(); });
+          $("userSearchInput").addEventListener("input", function () { state.userSearch = $("userSearchInput").value; renderLeaderboard(); });
+        }
+        var note = $("userSearchNote");
+        if (note) {
+          if (qRaw) {
+            note.innerHTML = 'Risultati per <strong>' + esc('"' + qRaw + '"') + '</strong>: ' + data.length + ' ' + (data.length === 1 ? 'utente' : 'utenti') + ' <button class="btn sm" id="userSearchClear" type="button">✕ Mostra tutti</button>';
+            $("userSearchClear").addEventListener("click", function () { state.userSearch = ""; $("userSearchInput").value = ""; renderLeaderboard(); });
+          } else note.textContent = "";
+        }
+        if (!data.length) { $("leaderboardBody").innerHTML = '<div class="empty-box"><strong>Nessun utente trovato</strong>' + (qRaw ? 'Nessun nickname contiene "' + esc(qRaw) + '". Prova con un altro nome.' : 'Nessun utente da mostrare.') + '</div>'; return; }
         var medals = ["🥇", "🥈", "🥉"];
         var html = '<div class="lb-list">' + data.map(function (r, i) {
           var a = avatarFor(r.nick);
