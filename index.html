@@ -768,7 +768,7 @@
         ["scuola", "studio", "studiare", "compiti", "verifica", "esame", "matematica", "lezione", "appunti", "studente", "derivate", "limiti", "esercizi", "interrogazione"],
         ["cucina", "cucinare", "ricetta", "ricette", "pasta", "forno", "besciamella", "cucinare", "cuoco", "piatto", "domenica"],
         ["giardinaggio", "giardino", "piante", "pianta", "piantina", "basilico", "orto", "vaso", "balcone", "innaffiare", "pesto", "foglie"],
-        ["casa", "muro", "muri", "umidita", "affitto", "pulizie", "stanza", "camera", "abitazione", "appartamento"],
+        ["casa", "muro", "muri", "umidita", "muffa", "macchie", "macchia", "condensa", "infiltrazioni", "infiltrazione", "affitto", "pulizie", "stanza", "camera", "abitazione", "appartamento"],
         ["lavoro", "colloquio", "curriculum", "cv", "carriera", "ufficio", "impiego", "assunzione"],
         ["viaggi", "viaggio", "vacanza", "vacanze", "treno", "treni", "hotel", "aereo", "valigia", "turismo", "notturno", "cuccetta"],
         ["sport", "corsa", "correre", "palestra", "allenamento", "allenare", "calcio", "fitness", "forma", "camminate", "camminata"],
@@ -794,6 +794,37 @@
           if (!SYNONYMS[k]) SYNONYMS[k] = [];
           extra[k].forEach(function (s) { if (SYNONYMS[k].indexOf(s) === -1) SYNONYMS[k].push(s); });
         });
+      })();
+
+      /* Sinonimi STRETTI per Under AI: coppie di parole quasi equivalenti
+         (muffa = umidità, PC = computer...). A differenza dei gruppi di
+         concetti larghi (viaggio ~ treno, catena ~ corona), che valgono
+         solo come suggerimenti CORRELATI, questi contano come parola
+         esatta ai fini della soglia di pertinenza: se il titolo di un
+         post contiene "umidità" e la domanda chiede "muffa", il post è
+         esatto, non solo correlato. Volutamente NON ci sono coppie come
+         catena/corona: quelle restano correlate, come vuole Gabriel
+         (il post sulla corona è un suggerimento, non la risposta sulla
+         catena). Costruita bidirezionale dalle coppie qui sotto. */
+      var UNDER_AI_EXACT_SYNONYMS = (function () {
+        var pairs = [
+          ["muffa", "umidita"], ["muffa", "macchie"], ["muffa", "macchia"], ["muffa", "condensa"],
+          ["umidita", "macchie"], ["umidita", "macchia"], ["umidita", "condensa"],
+          ["pc", "computer"], ["pc", "portatile"], ["computer", "portatile"], ["computer", "laptop"],
+          ["moto", "scooter"], ["moto", "motocicletta"], ["scooter", "motocicletta"],
+          ["auto", "macchina"], ["auto", "automobile"], ["auto", "motore"], ["macchina", "automobile"],
+          ["piante", "pianta"], ["piante", "piantina"], ["piante", "giardinaggio"], ["piante", "basilico"],
+          ["giardinaggio", "potatura"], ["potatura", "potare"],
+          ["schermo", "monitor"], ["costo", "prezzo"]
+        ];
+        var map = {};
+        pairs.forEach(function (pair) {
+          [pair, [pair[1], pair[0]]].forEach(function (p) {
+            if (!map[p[0]]) map[p[0]] = [];
+            if (map[p[0]].indexOf(p[1]) === -1) map[p[0]].push(p[1]);
+          });
+        });
+        return map;
       })();
 
       var uid = 1000;
@@ -2140,27 +2171,65 @@
         s = String(s == null ? "" : s);
         return s.length > n ? s.slice(0, n - 1) + "…" : s;
       }
-      /* Aggancio forte con la domanda: conta quante parole esatte della
-         domanda (non stopword) compaiono nel titolo/tag e nel corpo.
-         Serve una corrispondenza quasi esatta (>= 0.9: parola uguale o
-         stessa radice) perché 0.85 scatta anche per prefissi casuali
-         (es. "costa" dentro "costanza"). Sinonimi e categoria da soli
-         non bastano: "viaggio in Giappone" non deve pescare il post sul
-         treno notturno solo perché è in categoria Viaggi. */
+      /* Sinonimi stretti di una parola della domanda (mappa
+         UNDER_AI_EXACT_SYNONYMS): valgono come la parola stessa.
+         Si risolve anche tramite radice (es. "muffe" -> "muffa"). */
+      function underAiExactSynonyms(tok) {
+        var out = [];
+        function addSyn(s) { if (out.indexOf(s) === -1) out.push(s); }
+        (UNDER_AI_EXACT_SYNONYMS[tok] || []).forEach(addSyn);
+        Object.keys(UNDER_AI_EXACT_SYNONYMS).forEach(function (key) {
+          if (wordsMatchSearch(tok, key) >= 0.9) (UNDER_AI_EXACT_SYNONYMS[key] || []).forEach(addSyn);
+        });
+        return out;
+      }
+      /* Aggancio forte con la domanda: conta quante parole TEMA della
+         domanda (non stopword e non nomi di categoria: "moto" in
+         "catena della moto" è il contesto, il tema è "catena") compaiono
+         nel titolo/tag e nel corpo. Le parole di contesto/categoria NON
+         contano: prima "moto" nel titolo del post "Moto ferma tutto
+         l'inverno" bastava a farlo sembrare la risposta esatta alla
+         domanda sulla catena, e il tag "viaggio" del post sul treno
+         notturno faceva sembrare esatto il post per "viaggio in
+         Giappone". Serve una corrispondenza quasi esatta (>= 0.9:
+         parola uguale o stessa radice) perché 0.85 scatta anche per
+         prefissi casuali (es. "costa" dentro "costanza"). Un sinonimo
+         STRETTO conta come parola esatta (es. "muffa" nella domanda e
+         "umidità" nel titolo = aggancio in titolo): così "muffa a casa"
+         trova il post sulle macchie di umidità, che non contiene mai la
+         parola "muffa". I sinonimi larghi dei gruppi di concetti
+         (viaggio ~ treno, catena ~ corona) NON contano qui: restano
+         solo correlati, se no "viaggio in Giappone" pescerebbe il post
+         sul treno notturno come se fosse la risposta. I commenti non
+         contano come aggancio esatto: se la parola è solo nominata di
+         passaggio in un commento, il post diventa correlato, non esatto.
+         categoryMatch (parola di categoria nella domanda, es. "casa" in
+         "muffa a casa") serve solo alla regola per domande corte. */
       function underAiExactMatches(question, p) {
-        var tokens = tokenizeSearch(question).filter(function (w) { return !SEARCH_STOPWORDS[w]; });
+        var allTokens = tokenizeSearch(question).filter(function (w) { return !SEARCH_STOPWORDS[w]; });
+        var tokens = underAiTopicTokens(question);
         var titleTokens = tokenizeSearch(p.title);
         var tagTokens = tokenizeSearch((p.tags || []).join(" "));
         var bodyTokens = tokenizeSearch(p.body);
         function hits(list, tok) {
           return list.some(function (t) { return wordsMatchSearch(tok, t) >= 0.9; });
         }
-        var titleTag = 0, body = 0;
+        var titleTag = 0, body = 0, synTitleTag = 0, synBody = 0;
         tokens.forEach(function (tok) {
           if (hits(titleTokens, tok) || hits(tagTokens, tok)) titleTag++;
           else if (hits(bodyTokens, tok)) body++;
+          var syns = underAiExactSynonyms(tok);
+          if (syns.length) {
+            var synTitle = syns.some(function (s) { return hits(titleTokens, s) || hits(tagTokens, s); });
+            var synBodyHit = syns.some(function (s) { return hits(bodyTokens, s); });
+            if (synTitle) synTitleTag++;
+            else if (synBodyHit) synBody++;
+          }
         });
-        return { titleTag: titleTag, body: body };
+        var categoryMatch = allTokens.some(function (tok) {
+          return wordsMatchSearch(tok, normalizeSearchText(p.category)) >= 0.85;
+        });
+        return { titleTag: titleTag, body: body, synTitleTag: synTitleTag, synBody: synBody, categoryMatch: categoryMatch, tokenCount: allTokens.length };
       }
       /* Parole "tema" della domanda: le parole della domanda che NON sono
          il nome di una categoria (es. "moto" in "catena della moto" è il
@@ -2229,6 +2298,13 @@
       function underAiRelatedLink(question, p) {
         var topic = underAiTopicTokens(question);
         var linked = underAiLinkedTerms(topic);
+        // Via i nomi di categoria dai termini collegati: se no il motivo
+        // diventa "parla di moto" (la parola "moto" è nel gruppo di
+        // concetti di "catena") invece di "parla di corona" / "un
+        // commento parla di catena", che è il collegamento vero.
+        linked = linked.filter(function (t) {
+          return !CATEGORIES.some(function (c) { return wordsMatchSearch(t, normalizeSearchText(c.name)) >= 0.85; });
+        });
         var titleTagTokens = tokenizeSearch(p.title).concat(tokenizeSearch((p.tags || []).join(" ")));
         var bodyTokens = tokenizeSearch(p.body);
         var comments = (p.comments || []).filter(function (c) { return !isBlockedAuthor(c); });
@@ -2262,13 +2338,24 @@
       }
       var UNDER_AI_RELATED_MIN_SCORE = 5; // soglia più bassa degli esatti (10)
       var UNDER_AI_MAX_RELATED = 2;       // al massimo 2 suggerimenti correlati
+      var UNDER_AI_MIN_SCORE_SHORT = 5;   // soglia esatti per domande corte (1-3 parole)
       function underAiContext(question) {
         var scored = aiScore(question);
+        var qTokens = tokenizeSearch(question).filter(function (w) { return !SEARCH_STOPWORDS[w]; });
+        var isShort = qTokens.length <= 3; // es. "muffa a casa": 2 parole
+        var minScore = isShort ? UNDER_AI_MIN_SCORE_SHORT : UNDER_AI_MIN_SCORE;
         var kept = scored.filter(function (r) {
           if (isBlockedAuthor(r.p)) return false;
-          if (r.s < UNDER_AI_MIN_SCORE) return false;
+          if (r.s < minScore) return false;
           var m = underAiExactMatches(question, r.p);
-          return m.titleTag >= 1 || m.body >= 2;
+          // Esatto: parola (o sinonimo stretto) in titolo/tag, oppure
+          // almeno 2 parole nel corpo.
+          if (m.titleTag >= 1 || m.body >= 2 || m.synTitleTag >= 1) return true;
+          // Domande corte: basta un sinonimo stretto nel corpo se la
+          // categoria del post è quella chiesta ("muffa a casa" ->
+          // categoria Casa + sinonimo "umidità" nel corpo del post).
+          if (isShort && m.categoryMatch && m.synBody >= 1) return true;
+          return false;
         });
         // Scarta i post molto più deboli del migliore: se il primo ha
         // punteggio 140, uno a 20 è quasi sicuramente fuori tema.

@@ -52,12 +52,14 @@ const NOT_FOUND_ANSWER = "Nel forum non ho trovato niente su questo argomento. A
 // Il frontend manda già solo i post pertinenti (max 3, con punteggio).
 // Difesa in più per client vecchi o richieste dirette: scarta i post con
 // punteggio troppo basso e taglia comunque a 3. Se non resta niente,
-// la risposta è "non ho trovato niente", mai post a caso.
+// la risposta è "non ho trovato niente", mai post a caso. Soglia 5, non
+// 10: le domande corte (es. "muffa a casa") mandano post con punteggio
+// tra 5 e 10, selezionati dal frontend con sinonimo + categoria.
 function filterContextPosts(raw) {
   if (!Array.isArray(raw)) return [];
   return raw.filter((p) => {
     if (!p || typeof p !== "object") return false;
-    if (typeof p.score === "number" && p.score < 10) return false;
+    if (typeof p.score === "number" && p.score < 5) return false;
     return true;
   }).slice(0, 3);
 }
