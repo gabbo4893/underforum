@@ -257,6 +257,10 @@
       .act-btn.saved { color: var(--accent); }
       .act-btn.danger { color: var(--red); }
       .act-btn.danger:hover { background: var(--surface-2); color: var(--red); }
+      .more-wrap { position: relative; display: inline-flex; margin-left: auto; }
+      .more-menu { position: absolute; right: 0; top: calc(100% + .3rem); z-index: 30; display: none; min-width: 11rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: .3rem; box-shadow: var(--shadow); }
+      .more-menu.open { display: block; }
+      .more-menu .act-btn { display: flex; width: 100%; text-align: left; }
       
       .reactions { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .55rem; }
       .react-btn {
@@ -1661,6 +1665,13 @@
         if (!state.user || item.anon || !item.author || item.author === state.user.nickname) return "";
         return '<button class="act-btn" data-block="' + esc(item.author) + '">🚫 Blocca</button>';
       }
+      /* Menu "···": nasconde Blocca ed Elimina finché non lo si apre.
+         Se nessuna delle due voci è disponibile per quell'utente, il
+         bottone "···" non compare proprio. */
+      function moreMenuHtml(blockHtml, delHtml) {
+        if (!blockHtml && !delHtml) return "";
+        return '<span class="more-wrap"><button class="act-btn" type="button" data-more aria-label="Altre azioni" aria-haspopup="true">···</button><span class="more-menu">' + blockHtml + delHtml + '</span></span>';
+      }
       function postCardHtml(p, inDetail) {
         var saved = !!state.saved[p.id];
         var html = '<article class="post-card' + (p.pinned ? " pinned" : "") + '">';
@@ -1684,8 +1695,7 @@
           '<button class="vote-btn down' + (p.myVote === -1 ? " on" : "") + '" data-vote="-1" data-post="' + p.id + '" aria-label="Voto negativo">▼</button></span>' +
           '<button class="act-btn" data-open="' + p.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>' + pluralCommenti(p.comments.length) + '</button>' +
           '<button class="act-btn' + (saved ? " saved" : "") + '" data-save="' + p.id + '" aria-pressed="' + saved + '"><svg viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>' + (saved ? "Salvato" : "Salva") + '</button>' +
-          blockBtnHtml(p) +
-          ((isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '') +
+          moreMenuHtml(blockBtnHtml(p), (isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '') +
           '</div>';
         html += reactionsHtml(p, "post", p.id);
         return html + "</article>";
@@ -1809,9 +1819,8 @@
           '<span class="vote-box"><button class="vote-btn up' + (c.myVote === 1 ? " on" : "") + '" data-cvote="1" data-post="' + p.id + '" data-comment="' + c.id + '" aria-label="Voto positivo al commento">▲</button>' +
           '<span class="vote-score">' + c.score + '</span>' +
           '<button class="vote-btn down' + (c.myVote === -1 ? " on" : "") + '" data-cvote="-1" data-post="' + p.id + '" data-comment="' + c.id + '" aria-label="Voto negativo al commento">▼</button></span>' +
-          blockBtnHtml(c) +
           (!c.solution && state.user && p.author === state.user.nickname && !p.anon ? '<button class="act-btn" data-solution="' + c.id + '" data-post="' + p.id + '">✓ Segna come soluzione</button>' : '') +
-          ((isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '') +
+          moreMenuHtml(blockBtnHtml(c), (isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '') +
           '</div>';
         html += reactionsHtml(c, "comment", p.id);
         return html + "</div>";
@@ -1972,6 +1981,21 @@
             refresh();
           });
         });
+        root.querySelectorAll("[data-more]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var menu = b.parentElement.querySelector(".more-menu");
+            var wasOpen = menu && menu.classList.contains("open");
+            document.querySelectorAll(".more-menu.open").forEach(function (m) { m.classList.remove("open"); });
+            if (menu && !wasOpen) menu.classList.add("open");
+          });
+        });
+        if (!window.__underForumMoreBound) {
+          window.__underForumMoreBound = true;
+          document.addEventListener("click", function () {
+            document.querySelectorAll(".more-menu.open").forEach(function (m) { m.classList.remove("open"); });
+          });
+        }
         root.querySelectorAll("[data-block]").forEach(function (b) {
           b.addEventListener("click", function () {
             var nick = b.getAttribute("data-block");
@@ -2790,7 +2814,7 @@
           '<button class="btn primary" type="submit">Salva il profilo</button></form>';
 
         html += '<div class="panel" style="margin-top:1rem"><h3>Utenti bloccati</h3>';
-        if (!state.blocked.length) html += '<p style="color:var(--muted);margin:0">Non hai bloccato nessuno. Puoi bloccare un utente dal pulsante “Blocca” accanto ai suoi post e commenti: i suoi contenuti non ti verranno più mostrati.</p>';
+        if (!state.blocked.length) html += '<p style="color:var(--muted);margin:0">Non hai bloccato nessuno. Puoi bloccare un utente dal menu “···” accanto ai suoi post e commenti: i suoi contenuti non ti verranno più mostrati.</p>';
         else html += state.blocked.map(function (n) {
           return '<div class="blocked-row"><span><strong>' + esc(n) + '</strong></span><button class="btn sm" data-unblock="' + esc(n) + '">Sblocca</button></div>';
         }).join("");
