@@ -821,6 +821,22 @@
 
       var uid = 1000;
       function nextId() { return Date.now() * 1000 + Math.floor(Math.random() * 1000); }
+      /* Data e ora vere, in italiano (es. "09 dic 2026, 01:05").
+         Prima i post/commenti venivano salvati con la scritta fissa
+         "adesso", che restava per sempre anche dopo giorni. */
+      function formatDateTime(d) {
+        try { return new Date(d).toLocaleString("it-IT", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+        catch (e) { return "oggi"; }
+      }
+      function nowText() { return formatDateTime(new Date()); }
+      /* Se la data salvata è la vecchia scritta "adesso", usa la data vera
+         di creazione del database (created_at), così anche i post già
+         pubblicati mostrano la data e ora giuste. */
+      function whenFromRow(r) {
+        if (r.when_text && r.when_text !== "adesso") return r.when_text;
+        if (r.created_at) return formatDateTime(r.created_at);
+        return "oggi";
+      }
       function C(id, author, text, score, when, opts) {
         opts = opts || {};
         return { id: id, author: author, anon: !!opts.anon, text: text, score: score, myVote: 0,
@@ -1101,18 +1117,18 @@
       function profileToUser(r) { return { id: r.id, nickname: r.nickname, email: r.email, password: r.password_hash, avatar: r.avatar || "🦊", avatarColor: r.avatar_color || AVATAR_COLORS[0], bio: r.bio || "", favorites: r.favorites || [] }; }
       function userToProfile(u) { return { id: u.id || ("u" + Date.now() + Math.floor(Math.random() * 1000)), nickname: u.nickname, email: u.email, password_hash: u.password, avatar: u.avatar, avatar_color: u.avatarColor, bio: u.bio || "", favorites: u.favorites || [] }; }
       function pollForDb(poll) { if (!poll) return null; return { q: poll.q, options: poll.options.map(function (o) { return { t: o.t, v: o.v }; }) }; }
-      function postToRow(p) { return { id: String(p.id), title: p.title, body: p.body, category: p.category, author: p.author, anon: !!p.anon, tags: p.tags || [], score: p.score || 0, pinned: !!p.pinned, photo: p.photo || null, poll: pollForDb(p.poll), reactions: p.reactions || {}, when_text: p.when || "adesso" }; }
+      function postToRow(p) { return { id: String(p.id), title: p.title, body: p.body, category: p.category, author: p.author, anon: !!p.anon, tags: p.tags || [], score: p.score || 0, pinned: !!p.pinned, photo: p.photo || null, poll: pollForDb(p.poll), reactions: p.reactions || {}, when_text: p.when || nowText() }; }
       function rowToPost(r) {
         return P(isNaN(Number(r.id)) ? r.id : Number(r.id), {
           title: r.title, body: r.body, category: r.category, author: r.author, anon: !!r.anon,
-          tags: r.tags || [], score: r.score || 0, when: r.when_text || "oggi", pinned: !!r.pinned,
+          tags: r.tags || [], score: r.score || 0, when: whenFromRow(r), pinned: !!r.pinned,
           photo: r.photo || null,
           poll: r.poll ? { q: r.poll.q, options: (r.poll.options || []).map(function (o) { return { t: o.t, v: o.v }; }), myVote: -1 } : null,
           reactions: r.reactions || {}, comments: []
         });
       }
-      function commentToRow(c, postId) { return { id: String(c.id), post_id: String(postId), author: c.author, anon: !!c.anon, text: c.text, score: c.score || 0, solution: !!c.solution, photo: c.photo || null, reactions: c.reactions || {}, when_text: c.when || "adesso" }; }
-      function rowToComment(r) { return C(isNaN(Number(r.id)) ? r.id : Number(r.id), r.author, r.text, r.score || 0, r.when_text || "oggi", { anon: !!r.anon, solution: !!r.solution, reactions: r.reactions || {}, photo: r.photo || null }); }
+      function commentToRow(c, postId) { return { id: String(c.id), post_id: String(postId), author: c.author, anon: !!c.anon, text: c.text, score: c.score || 0, solution: !!c.solution, photo: c.photo || null, reactions: c.reactions || {}, when_text: c.when || nowText() }; }
+      function rowToComment(r) { return C(isNaN(Number(r.id)) ? r.id : Number(r.id), r.author, r.text, r.score || 0, whenFromRow(r), { anon: !!r.anon, solution: !!r.solution, reactions: r.reactions || {}, photo: r.photo || null }); }
 
       /* ---------- Scritture su Supabase (fire-and-forget, non bloccano il sito) ---------- */
       function cloudUpsertProfile(u) {
@@ -1197,7 +1213,7 @@
       }
       function cloudInsertMessage(otherNick, text) {
         if (!sbClient || !state.user) return;
-        sbClient.from("messages").insert({ id: "m" + Date.now() + Math.floor(Math.random() * 1000), sender: state.user.nickname, recipient: otherNick, text: text, when_text: "adesso", is_read: false }).then(function (r) { sbErr(r.error); });
+        sbClient.from("messages").insert({ id: "m" + Date.now() + Math.floor(Math.random() * 1000), sender: state.user.nickname, recipient: otherNick, text: text, when_text: nowText(), is_read: false }).then(function (r) { sbErr(r.error); });
       }
 
       /* ---------- Cancellazione su Supabase (Elimina post/commento) ---------- */
@@ -1337,7 +1353,7 @@
               allMs.forEach(function (m) {
                 var other = m.sender === nick ? m.recipient : m.sender;
                 if (!conv[other]) conv[other] = [];
-                conv[other].push({ from: m.sender === nick ? "me" : m.sender, text: m.text, when: m.when_text || "adesso", read: m.sender === nick ? true : !!m.is_read });
+                conv[other].push({ from: m.sender === nick ? "me" : m.sender, text: m.text, when: whenFromRow(m), read: m.sender === nick ? true : !!m.is_read });
               });
               state.conversations = conv;
             }
@@ -1890,7 +1906,7 @@
           var anon = $("commentAnon").checked;
           var txt = $("commentText").value.trim();
           if (!txt) return;
-          var c = C(nextId(), anon ? null : state.user.nickname, txt, 0, "adesso", { anon: anon, photo: draft.photo || null });
+          var c = C(nextId(), anon ? null : state.user.nickname, txt, 0, nowText(), { anon: anon, photo: draft.photo || null });
           p.comments.push(c);
           if (anon) rememberMyAnon("comment", c.id);
           cloudInsertComment(p, c);
@@ -2591,7 +2607,7 @@
         var p = P(nextId(), {
           title: title, body: body, category: catSelect.value,
           author: anon ? null : state.user.nickname, anon: anon,
-          tags: tags, when: "adesso", photo: state.photoData, poll: poll
+          tags: tags, when: nowText(), photo: state.photoData, poll: poll
         });
         posts.unshift(p);
         if (anon) rememberMyAnon("post", p.id);
@@ -2788,7 +2804,7 @@
           e.preventDefault();
           var txt = $("msgInput").value.trim(); if (!txt) return;
           if (!state.conversations[active]) state.conversations[active] = [];
-          state.conversations[active].push({ from: "me", text: txt, when: "adesso", read: true });
+          state.conversations[active].push({ from: "me", text: txt, when: nowText(), read: true });
           saveState();
           cloudInsertMessage(active, txt);
           renderMessages();
