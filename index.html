@@ -1381,13 +1381,20 @@
         if (c.author && c.author === state.user.nickname && registeredUserFor(c.author)) return true;
         return myAnonList("comment").indexOf(String(c.id)) !== -1;
       }
+      /* Admin del forum: solo l'account di Gabriel (nickname gxbbo3344,
+         email scolastica). L'admin vede Elimina anche su post/commenti
+         degli altri e la cancellazione li toglie dal database per tutti. */
+      function isAdmin() {
+        if (!state.user) return false;
+        return state.user.nickname === "gxbbo3344" || state.user.email === "gcammareri-4893@itiscardanopv.edu.it";
+      }
       function findPostLoose(id) {
         var s = String(id);
         for (var i = 0; i < posts.length; i++) if (String(posts[i].id) === s) return posts[i];
         return null;
       }
       function deletePost(p) {
-        if (!p || !isMyPost(p)) return;
+        if (!p || (!isMyPost(p) && !isAdmin())) return;
         if (!confirm("Eliminare questo post? Non si può annullare.")) return;
         var idStr = String(p.id);
         var wasDetail = state.detailId != null && String(state.detailId) === idStr;
@@ -1403,7 +1410,7 @@
         cloudPromise.then(function (ok) { if (!ok) toast("Attenzione: il database non ha risposto, la cancellazione potrebbe non essere condivisa"); });
       }
       function deleteComment(p, c) {
-        if (!p || !c || !isMyComment(c)) return;
+        if (!p || !c || (!isMyComment(c) && !isAdmin())) return;
         if (!confirm("Eliminare questo commento? Non si può annullare.")) return;
         var idStr = String(c.id);
         var cloudPromise = cloudDeleteComment(p, c);
@@ -1678,7 +1685,7 @@
           '<button class="act-btn" data-open="' + p.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>' + pluralCommenti(p.comments.length) + '</button>' +
           '<button class="act-btn' + (saved ? " saved" : "") + '" data-save="' + p.id + '" aria-pressed="' + saved + '"><svg viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>' + (saved ? "Salvato" : "Salva") + '</button>' +
           blockBtnHtml(p) +
-          (isMyPost(p) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '') +
+          ((isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '') +
           '</div>';
         html += reactionsHtml(p, "post", p.id);
         return html + "</article>";
@@ -1804,7 +1811,7 @@
           '<button class="vote-btn down' + (c.myVote === -1 ? " on" : "") + '" data-cvote="-1" data-post="' + p.id + '" data-comment="' + c.id + '" aria-label="Voto negativo al commento">▼</button></span>' +
           blockBtnHtml(c) +
           (!c.solution && state.user && p.author === state.user.nickname && !p.anon ? '<button class="act-btn" data-solution="' + c.id + '" data-post="' + p.id + '">✓ Segna come soluzione</button>' : '') +
-          (isMyComment(c) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '') +
+          ((isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '') +
           '</div>';
         html += reactionsHtml(c, "comment", p.id);
         return html + "</div>";
@@ -2761,7 +2768,7 @@
           '<span class="avatar" id="accountAvatar" style="width:4.2rem;height:4.2rem;font-size:2.1rem"></span>' +
           '<div><h2 style="margin:0">' + esc(u.nickname) + '</h2><p style="margin:.15rem 0;color:var(--muted)">' + esc(u.email) + ' · reputazione <strong style="color:var(--accent)">★ ' + pts + '</strong></p></div>' +
           '<button class="btn" id="logoutBtn2" style="margin-left:auto">Esci</button></div>' +
-          '<div class="stat-row" style="margin-top:1.1rem"><div class="stat"><div class="num">' + pts + '</div><div class="lbl">Punti reputazione</div></div>' +
+          (isAdmin() ? '<p style="margin:.9rem 0 0;color:var(--accent);font-weight:700">Admin del forum: puoi eliminare post e commenti di tutti</p>' : '') + '<div class="stat-row" style="margin-top:1.1rem"><div class="stat"><div class="num">' + pts + '</div><div class="lbl">Punti reputazione</div></div>' +
           '<div class="stat"><div class="num">' + myPosts + '</div><div class="lbl">Post pubblicati</div></div>' +
           '<div class="stat"><div class="num">' + myComments + '</div><div class="lbl">Commenti</div></div>' +
           '<div class="stat"><div class="num">' + Object.keys(state.saved).length + '</div><div class="lbl">Post salvati</div></div></div>' +
