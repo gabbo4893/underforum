@@ -1031,6 +1031,13 @@
           if (pp.poll && typeof pp.poll.myVote !== "number") pp.poll.myVote = -1;
         });
       }
+      /* Baseline dei voti dei sondaggi di esempio: i conteggi dei sondaggi
+         sono denormalizzati e un voto puo' perdersi (o contarsi due volte)
+         se la pagina viene ricaricata subito dopo il voto. Alla ricarica
+         i conteggi vengono ricalcolati come baseline + voti reali in
+         poll_votes, cosi' non si perdono ne' si duplicano. */
+      var POLL_BASELINE = {};
+      posts.forEach(function (pp) { if (pp.poll) POLL_BASELINE[String(pp.id)] = pp.poll.options.map(function (o) { return o.v; }); });
       loadState();
       /* ================= Supabase (versione condivisa) ================= */
       /* URL e publishable key del progetto Supabase di Gabriel (organizzazione
@@ -1278,12 +1285,23 @@
             var prof2 = await sbClient.from("profiles").select("*");
             if (!prof2.error) prof.data = prof2.data;
           }
-          state.users = (prof.data || []).map(profileToUser);
+          /* La lista utenti dal db puo' arrivare prima che l'upsert della
+             registrazione sia visibile: se sovrascrivessi state.users con
+             la lista del db, un utente appena registrato sparirebbe dalla
+             lista locale e alla prossima ricarica la sessione saltava
+             (currentEmail senza utente = logout). Tengo quindi anche gli
+             utenti locali non ancora nel db e riprovo a caricare chi manca. */
+          var prevUsers = state.users;
+          var dbUsers = (prof.data || []).map(profileToUser);
+          var dbEmails = {};
+          dbUsers.forEach(function (u) { dbEmails[u.email] = true; });
+          state.users = dbUsers.slice();
+          prevUsers.forEach(function (u) { if (!dbEmails[u.email]) state.users.push(u); });
           if (state.user) {
             var me = null;
             state.users.forEach(function (u) { if (u.email === state.user.email) me = u; });
             if (me) state.user = me;
-            else { if (state.user.password && !/^[0-9a-f]{64}$/.test(state.user.password)) state.user.password = sha256Hex(state.user.password); await cloudUpsertProfile(state.user); } /* registrato in locale mentre offline: lo carico */
+            if (!dbEmails[state.user.email]) { if (state.user.password && !/^[0-9a-f]{64}$/.test(state.user.password)) state.user.password = sha256Hex(state.user.password); await cloudUpsertProfile(state.user); } /* registrato in locale mentre offline: lo carico */
           }
           var pr = await sbClient.from("posts").select("*").order("created_at", { ascending: true });
           if (pr.error) throw pr.error;
@@ -1358,6 +1376,22 @@
               });
               state.conversations = conv;
             }
+          }
+          /* Ricalcolo i conteggi dei sondaggi dai voti reali (poll_votes):
+             il conteggio salvato nel post puo' essere rimasto indietro
+             (ricarica subito dopo il voto) o essere doppio (voto dato
+             mentre il proprio voto non era ancora ripristinato). La
+             baseline e' quella dei post di esempio, 0 per i sondaggi
+             creati dagli utenti. Vale anche da disconnessi. */
+          var allPoll = await sbClient.from("poll_votes").select("*");
+          if (!allPoll.error && allPoll.data) {
+            var pollRows = {};
+            allPoll.data.forEach(function (v) { var k = String(v.post_id); if (!pollRows[k]) pollRows[k] = {}; pollRows[k][v.option_index] = (pollRows[k][v.option_index] || 0) + 1; });
+            newPosts.forEach(function (pp) {
+              if (!pp.poll) return;
+              var base = POLL_BASELINE[String(pp.id)];
+              pp.poll.options.forEach(function (o, i) { o.v = (base ? (base[i] || 0) : 0) + ((pollRows[String(pp.id)] || {})[i] || 0); });
+            });
           }
           cloudReady = true;
           saveState();
