@@ -814,6 +814,21 @@
       </div>
     </div>
 
+    <!-- ================= CONFERMA GENERICA (es. Elimina) ================= -->
+    <div class="modal-scrim" id="confirmModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="modal-head">
+          <h2 id="confirmTitle">Sei sicuro?</h2>
+          <button class="x-btn" data-close="confirmModal" aria-label="Chiudi">✕</button>
+        </div>
+        <p id="confirmMsg" style="color:var(--muted); margin:0 0 1.2rem; font-size:.95rem"></p>
+        <div style="display:flex; gap:.6rem">
+          <button class="btn" id="confirmCancel" type="button" style="flex:1">Annulla</button>
+          <button class="btn danger" id="confirmOk" type="button" style="flex:1">Elimina</button>
+        </div>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1599,32 +1614,36 @@
         return null;
       }
       function deletePost(p) {
-        if (!p || (!isMyPost(p) && !isAdmin())) return;
-        if (!confirm("Eliminare questo post? Non si può annullare.")) return;
+        if (!p) { toast("Contenuto non trovato, ricarica la pagina"); return; }
+        if (!isMyPost(p) && !isAdmin()) { toast("Non puoi eliminare questo contenuto"); return; }
         var idStr = String(p.id);
-        var wasDetail = state.detailId != null && String(state.detailId) === idStr;
-        var cloudPromise = cloudDeletePost(p);
-        posts = posts.filter(function (x) { return String(x.id) !== idStr; });
-        delete state.saved[p.id];
-        delete state.commentDrafts[p.id];
-        forgetMyAnon("post", idStr);
-        if (wasDetail) { state.detailId = null; closeModal("detailModal"); }
-        saveState();
-        renderAll();
-        toast("Post eliminato");
-        cloudPromise.then(function (ok) { if (!ok) toast("Attenzione: il database non ha risposto, la cancellazione potrebbe non essere condivisa"); });
+        confirmAction("Eliminare questo post?", "Il post verrà eliminato per tutti. Non si può annullare.", "Elimina", function () {
+          var wasDetail = state.detailId != null && String(state.detailId) === idStr;
+          var cloudPromise = cloudDeletePost(p);
+          posts = posts.filter(function (x) { return String(x.id) !== idStr; });
+          delete state.saved[p.id];
+          delete state.commentDrafts[p.id];
+          forgetMyAnon("post", idStr);
+          if (wasDetail) { state.detailId = null; closeModal("detailModal"); }
+          saveState();
+          renderAll();
+          toast("Post eliminato");
+          cloudPromise.then(function (ok) { if (!ok) toast("Attenzione: il database non ha risposto, la cancellazione potrebbe non essere condivisa"); });
+        });
       }
       function deleteComment(p, c) {
-        if (!p || !c || (!isMyComment(c) && !isAdmin())) return;
-        if (!confirm("Eliminare questo commento? Non si può annullare.")) return;
+        if (!p || !c) { toast("Contenuto non trovato, ricarica la pagina"); return; }
+        if (!isMyComment(c) && !isAdmin()) { toast("Non puoi eliminare questo contenuto"); return; }
         var idStr = String(c.id);
-        var cloudPromise = cloudDeleteComment(p, c);
-        p.comments = p.comments.filter(function (x) { return String(x.id) !== idStr; });
-        forgetMyAnon("comment", idStr);
-        saveState();
-        renderDetail(); renderAll();
-        toast("Commento eliminato");
-        cloudPromise.then(function (ok) { if (!ok) toast("Attenzione: il database non ha risposto, la cancellazione potrebbe non essere condivisa"); });
+        confirmAction("Eliminare questo commento?", "Il commento verrà eliminato per tutti. Non si può annullare.", "Elimina", function () {
+          var cloudPromise = cloudDeleteComment(p, c);
+          p.comments = p.comments.filter(function (x) { return String(x.id) !== idStr; });
+          forgetMyAnon("comment", idStr);
+          saveState();
+          renderDetail(); renderAll();
+          toast("Commento eliminato");
+          cloudPromise.then(function (ok) { if (!ok) toast("Attenzione: il database non ha risposto, la cancellazione potrebbe non essere condivisa"); });
+        });
       }
 
       /* ================= Segnala contenuti offensivi (funzione 2) ================= */
@@ -1962,6 +1981,19 @@
       /* ================= Modali ================= */
       function openModal(id) { $(id).classList.add("open"); }
       function closeModal(id) { $(id).classList.remove("open"); }
+      /* Conferma dentro l'app (niente confirm() nativo: su alcuni browser la
+         finestrella viene chiusa da sola e l'azione non parte mai). */
+      var confirmCb = null;
+      function confirmAction(title, msg, okLabel, cb) {
+        document.querySelectorAll(".more-menu.open").forEach(function (m) { m.classList.remove("open"); });
+        $("confirmTitle").textContent = title;
+        $("confirmMsg").textContent = msg;
+        $("confirmOk").textContent = okLabel;
+        confirmCb = cb;
+        openModal("confirmModal");
+      }
+      $("confirmOk").addEventListener("click", function () { var cb = confirmCb; confirmCb = null; closeModal("confirmModal"); if (cb) cb(); });
+      $("confirmCancel").addEventListener("click", function () { confirmCb = null; closeModal("confirmModal"); });
       document.querySelectorAll("[data-close]").forEach(function (b) {
         b.addEventListener("click", function () { closeModal(b.getAttribute("data-close")); });
       });
