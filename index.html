@@ -564,7 +564,7 @@
           <li>✓ <strong>Segna come soluzione</strong> — l'autore del post segna la risposta migliore.</li>
           <li>⭐ <strong>Post in evidenza e più discussi</strong> — i post fissati e quelli con più commenti.</li>
           <li>✨ <strong>Under AI</strong> — chiedi una cosa e ti risponde citando i post del forum.</li>
-          <li>🛡️ <strong>Under AI filtra i contenuti offensivi</strong> — i post e i commenti offensivi non vengono mai usati da Under AI e vengono segnalati in automatico all'admin.</li>
+          <li>🛡️ <strong>Under AI filtra i contenuti offensivi</strong> — i post e i commenti offensivi finiscono in revisione: restano nascosti finché l'admin non li conferma o li elimina, e se li elimina Under AI avvisa l'autore in privato.</li>
           <li>🏷️ <strong>Filtri per categoria e tag</strong> — trova i post per argomento o per tag.</li>
           <li>🌙 <strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
           <li>📱 <strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
@@ -1545,6 +1545,9 @@
           /* Segnalazioni: solo per l'admin (loadReports si occupa della
              guardia e azzera la lista per gli altri utenti). */
           await loadReports();
+          /* Revisione: quali contenuti offensivi sono in attesa (per tutti,
+             non solo admin: serve a nasconderli finché l'admin non decide). */
+          await loadPendingReview();
           /* Ricalcolo i conteggi dei sondaggi dai voti reali (poll_votes):
              il conteggio salvato nel post puo' essere rimasto indietro
              (ricarica subito dopo il voto) o essere doppio (voto dato
@@ -1641,6 +1644,9 @@
         confirmAction("Eliminare questo post?", "Il post verrà eliminato per tutti. Non si può annullare.", "Elimina", function () {
           var wasDetail = state.detailId != null && String(state.detailId) === idStr;
           var cloudPromise = cloudDeletePost(p);
+          /* Se l'admin elimina un contenuto offensivo in revisione (o già
+             segnalato da Under AI), l'autore riceve l'avviso privato. */
+          if (isAdmin() && p.author && state.user && p.author !== state.user.nickname && hasUnderAiReport("post", p.id)) sendUnderAiWarning(p.author, "post", p.id, p.title);
           posts = posts.filter(function (x) { return String(x.id) !== idStr; });
           delete state.saved[p.id];
           delete state.commentDrafts[p.id];
@@ -1658,6 +1664,9 @@
         var idStr = String(c.id);
         confirmAction("Eliminare questo commento?", "Il commento verrà eliminato per tutti. Non si può annullare.", "Elimina", function () {
           var cloudPromise = cloudDeleteComment(p, c);
+          /* Come per i post: se l'admin elimina un commento offensivo in
+             revisione (o già segnalato da Under AI), l'autore viene avvisato. */
+          if (isAdmin() && c.author && state.user && c.author !== state.user.nickname && hasUnderAiReport("comment", c.id)) sendUnderAiWarning(c.author, "comment", c.id, c.text);
           p.comments = p.comments.filter(function (x) { return String(x.id) !== idStr; });
           forgetMyAnon("comment", idStr);
           saveState();
@@ -1748,12 +1757,50 @@
         targets.forEach(function (t) {
           var key = t.type + "|" + t.id;
           if (autoReportedKeys[key]) return;
+          if (underAiReportReasons[key]) return; // già segnalato o già approvato dall'admin: non ri-segnalare
           autoReportedKeys[key] = true;
+          underAiReportReasons[key] = "Offensivo"; // nascosto subito, anche prima che il database risponda
           sbClient.from("reports").upsert({
             target_type: t.type, target_id: t.id, reporter: "Under AI",
             reason: "Offensivo", note: "Rilevato automaticamente da Under AI: contiene parole offensive."
           }, { onConflict: "target_type,target_id,reporter", ignoreDuplicates: true }).then(function (r) { sbErr(r.error); });
         });
+      }
+      /* ---------- Revisione dei contenuti offensivi ---------- */
+      /* Un contenuto è "in revisione" quando ha una segnalazione automatica
+         di Under AI con motivo "Offensivo" ancora aperta: finché l'admin
+         non decide, è NASCOSTO a tutti tranne che all'admin (che lo vede
+         con il badge "In revisione"). Quando l'admin lo conferma, la
+         segnalazione diventa "Approvato" e il contenuto torna visibile; la
+         scansione non lo ri-segnala più. Quando l'admin lo elimina, Under
+         AI manda un messaggio privato all'autore per avvisarlo. Le
+         segnalazioni manuali degli utenti NON nascondono mai nulla. */
+      var underAiReportReasons = {}; // "post|id" -> "Offensivo" | "Approvato"
+      function isPendingReview(type, id) { return underAiReportReasons[type + "|" + String(id)] === "Offensivo"; }
+      function hasUnderAiReport(type, id) { return !!underAiReportReasons[type + "|" + String(id)]; }
+      async function loadPendingReview() {
+        if (!sbClient) return;
+        var r = await sbClient.from("reports").select("target_type,target_id,reporter,reason").eq("reporter", "Under AI");
+        if (r.error) { sbErr(r.error); return; }
+        underAiReportReasons = {};
+        (r.data || []).forEach(function (row) { underAiReportReasons[row.target_type + "|" + String(row.target_id)] = row.reason; });
+      }
+      /* Avviso privato di Under AI all'autore di un contenuto offensivo
+         eliminato dall'admin. Arriva nella sezione Messaggi dell'autore.
+         Vale solo per contenuti con autore registrato (gli anonimi non
+         hanno un destinatario). Chiude anche la segnalazione, così il
+         contenuto eliminato non resta in revisione né in Segnalazioni. */
+      function sendUnderAiWarning(authorNick, type, id, label) {
+        if (!authorNick || !sbClient) return;
+        var text = "Ciao! Sono Under AI, l'assistente di UnderForum. " +
+          (type === "post" ? "Il tuo post" : "Il tuo commento") + " «" + String(label || "").slice(0, 120) + "» è stato rimosso dall'admin perché conteneva parole offensive. " +
+          "Ti chiedo di rispettare gli altri utenti: puoi ripubblicarlo senza offese. Se pensi che sia un errore, scrivi all'admin.";
+        sbClient.from("messages").insert({ id: "m" + Date.now() + Math.floor(Math.random() * 1000), sender: "Under AI", recipient: authorNick, text: text, when_text: nowText(), is_read: false }).then(function (r) { sbErr(r.error); });
+        var key = type + "|" + String(id);
+        delete underAiReportReasons[key];
+        reports = reports.filter(function (x) { return !(x.target_type === type && String(x.target_id) === String(id) && x.reporter === "Under AI"); });
+        sbClient.from("reports").delete().eq("target_type", type).eq("target_id", String(id)).eq("reporter", "Under AI").then(function (res) { sbErr(res.error); });
+        if (state.view === "account") renderAccount();
       }
       function findReport(type, targetId, reporter) {
         var found = null;
@@ -1800,21 +1847,32 @@
           loadReports().then(function () { if (state.view === "account") renderAccount(); });
           return html;
         }
-        if (!reports.length) {
-          html += '<p style="color:var(--muted);margin:0">Nessuna segnalazione. Quando un utente segnala un post o un commento, lo vedrai qui.</p>';
+        /* Le segnalazioni "Approvato" sono già state controllate: il
+           contenuto è visibile e non si mostrano più qui. */
+        var shown = reports.filter(function (r) { return r.reason !== "Approvato"; });
+        if (!shown.length) {
+          html += '<p style="color:var(--muted);margin:0">Nessuna segnalazione. Quando un utente segnala un post o un commento, o Under AI rileva un contenuto offensivo, lo vedrai qui.</p>';
           return html + "</div>";
         }
-        html += reports.map(function (r) {
+        html += shown.map(function (r) {
           var prev = reportTargetPreview(r);
+          var isAuto = r.reporter === "Under AI";
+          var head = isAuto
+            ? '🤖 <strong>Under AI</strong> ha rilevato ' + (r.target_type === "post" ? "un post" : "un commento") + ' offensivo · <span class="badge">In revisione</span>'
+            : '<strong>' + esc(r.reporter) + '</strong> ha segnalato ' + (r.target_type === "post" ? "un post" : "un commento") + ' · <span class="badge">' + esc(r.reason) + '</span>';
+          var actions = '<button class="btn sm" data-report-goto data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Vai al post</button>' +
+            '<button class="btn sm danger" data-report-delete data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Elimina contenuto</button>';
+          /* In revisione (auto): "Conferma e pubblica" rende visibile il
+             contenuto; "Ignora" non avrebbe senso (equivale a confermare).
+             Segnalazioni manuali: resta "Ignora" come prima. */
+          actions += isAuto
+            ? '<button class="btn sm primary" data-report-approve data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">✓ Conferma e pubblica</button>'
+            : '<button class="btn sm" data-report-ignore data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Ignora</button>';
           return '<div class="report-row">' +
-            '<div><strong>' + esc(r.reporter) + '</strong> ha segnalato ' + (r.target_type === "post" ? "un post" : "un commento") + ' · <span class="badge">' + esc(r.reason) + '</span> · <span style="color:var(--faint);font-size:.85rem">' + esc(formatDateTime(r.created_at)) + '</span></div>' +
+            '<div>' + head + ' · <span style="color:var(--faint);font-size:.85rem">' + esc(formatDateTime(r.created_at)) + '</span></div>' +
             '<div class="report-preview"><strong>' + esc(prev.label) + '</strong> — ' + esc(prev.text) + '</div>' +
             (r.note ? '<div class="report-note">Nota: ' + esc(r.note) + '</div>' : '') +
-            '<div class="report-actions">' +
-            '<button class="btn sm" data-report-goto data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Vai al post</button>' +
-            '<button class="btn sm danger" data-report-delete data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Elimina contenuto</button>' +
-            '<button class="btn sm" data-report-ignore data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Ignora</button>' +
-            '</div></div>';
+            '<div class="report-actions">' + actions + '</div></div>';
         }).join("");
         return html + "</div>";
       }
@@ -1858,6 +1916,7 @@
         p.title = title;
         p.body = body;
         cloudUpdatePostText(p);
+        autoReportOffensive();
         saveState();
         editingPostId = null;
         refresh();
@@ -1887,6 +1946,7 @@
         if (!text) { toast("Scrivi il testo del commento"); return; }
         c.text = text;
         cloudUpdateCommentText(c);
+        autoReportOffensive();
         saveState();
         editingCommentId = null;
         refresh();
@@ -1917,6 +1977,8 @@
       function performLogout() {
         reports = [];
         reportsLoaded = false;
+        underAiReportReasons = {};
+        autoReportedKeys = {};
         state.user = null;
         state.saved = {};
         state.blocked = [];
@@ -2180,6 +2242,7 @@
         var html = '<article class="post-card' + (p.pinned ? " pinned" : "") + '">';
         html += '<div class="post-top"><span class="cat-pill" style="background:' + catColor(p.category) + '22;border-color:' + catColor(p.category) + '66">' + esc(p.category) + '</span>';
         if (p.pinned) html += '<span class="pin-pill">📌 Fissato</span>';
+        if (isAdmin() && isPendingReview("post", p.id)) html += '<span class="pin-pill">⏳ In revisione</span>';
         html += '<span class="post-when">' + esc(p.when) + '</span></div>';
         html += '<div class="post-author">' + authorHtml(p) + '</div>';
         html += '<div class="edit-box">';
@@ -2198,6 +2261,7 @@
         var html = '<article class="post-card' + (p.pinned ? " pinned" : "") + '">';
         html += '<div class="post-top"><span class="cat-pill" style="background:' + catColor(p.category) + '22;border-color:' + catColor(p.category) + '66">' + esc(p.category) + '</span>';
         if (p.pinned) html += '<span class="pin-pill">📌 Fissato</span>';
+        if (isAdmin() && isPendingReview("post", p.id)) html += '<span class="pin-pill">⏳ In revisione</span>';
         if (p.comments.some(function (c) { return c.solution; })) html += '<span class="sol-pill">✓ Risolto</span>';
         html += '<span class="post-when">' + esc(p.when) + '</span></div>';
         html += '<h3 class="post-title"><button data-open="' + p.id + '">' + esc(p.title) + '</button></h3>';
@@ -2223,7 +2287,7 @@
       }
 
       function visiblePosts() {
-        var list = posts.filter(function (p) { return !isBlockedAuthor(p); });
+        var list = posts.filter(function (p) { return !isBlockedAuthor(p) && (isAdmin() || !isPendingReview("post", p.id)); });
         if (state.category !== "Tutte") list = list.filter(function (p) { return p.category === state.category; });
         if (state.tag) list = list.filter(function (p) { return p.tags.indexOf(state.tag) !== -1; });
         if (state.unansweredOnly) list = list.filter(function (p) { return p.comments.length === 0; });
@@ -2296,7 +2360,7 @@
       function renderSpotlight() {
         var wrap = $("spotlightWrap");
         if (state.category !== "Tutte" || state.tag || state.query || state.aiQuery || state.unansweredOnly) { wrap.innerHTML = ""; return; }
-        var visible = posts.filter(function (p) { return !isBlockedAuthor(p); });
+        var visible = posts.filter(function (p) { return !isBlockedAuthor(p) && (isAdmin() || !isPendingReview("post", p.id)); });
         var featured = visible.slice().sort(function (a, b) { return b.score - a.score; })[0];
         var discussed = visible.slice().sort(function (a, b) { return b.comments.length - a.comments.length; })[0];
         var html = "";
@@ -2331,7 +2395,7 @@
         bindPostEvents($("postList"));
       }
       function renderSaved() {
-        var list = posts.filter(function (p) { return state.saved[p.id] && !isBlockedAuthor(p); });
+        var list = posts.filter(function (p) { return state.saved[p.id] && !isBlockedAuthor(p) && (isAdmin() || !isPendingReview("post", p.id)); });
         if (!list.length) {
           $("savedList").innerHTML = '<div class="empty-box"><strong>Non hai ancora salvato nessun post</strong>Tocca l’icona del segnalibro su un post e lo ritroverai qui.</div>';
           return;
@@ -2347,7 +2411,7 @@
           var lb = $("mineLoginBtn"); if (lb) lb.addEventListener("click", function () { openModal("authModal"); });
           return;
         }
-        var list = posts.filter(function (p) { return isMyPost(p) && !isBlockedAuthor(p); }).reverse();
+        var list = posts.filter(function (p) { return isMyPost(p) && !isBlockedAuthor(p) && (isAdmin() || !isPendingReview("post", p.id)); }).reverse();
         if (!list.length) {
           $("mineList").innerHTML = '<div class="empty-box"><strong>Non hai ancora pubblicato nessun post</strong>Scrivi il tuo primo post dalla Home e lo ritroverai qui.</div>';
           return;
@@ -2393,6 +2457,7 @@
         var html = '<div class="comment' + (c.solution ? " solution" : "") + (isReply ? " reply" : "") + '" id="comment-' + c.id + '">';
         html += '<div class="comment-head">' + authorHtml(c);
         if (c.solution) html += '<span class="sol-pill">✓ Soluzione</span>';
+        if (isAdmin() && isPendingReview("comment", c.id)) html += '<span class="sol-pill">⏳ In revisione</span>';
         html += '<span style="color:var(--faint);font-size:.82rem">' + esc(c.when) + '</span></div>';
         html += '<p class="comment-body">' + esc(c.text) + '</p>';
         if (c.photo) html += '<img class="post-photo" src="' + c.photo + '" alt="Foto allegata al commento" />';
@@ -2411,7 +2476,7 @@
         var p = findPost(state.detailId);
         if (!p) return;
         $("detailTitle").textContent = p.title;
-        var comments = p.comments.filter(function (c) { return !isBlockedAuthor(c); });
+        var comments = p.comments.filter(function (c) { return !isBlockedAuthor(c) && (isAdmin() || !isPendingReview("comment", c.id)); });
         var sorted = comments.slice().sort(function (a, b) { return (b.solution ? 1 : 0) - (a.solution ? 1 : 0) || b.score - a.score; });
         var html = postCardHtml(p, true);
         html += '<h3 style="margin:1.4rem 0 .2rem">Commenti (' + comments.length + ')</h3>';
@@ -2504,10 +2569,15 @@
           replyToId = null; replyToNick = null;
           saveState();
           renderDetail(); renderAll();
-          toast(anon ? "Commento anonimo pubblicato" : "Commento pubblicato");
+          if (isOffensiveComment(c)) toast("Il tuo commento contiene parole offensive: è in revisione, l'admin lo controllerà prima di pubblicarlo");
+          else toast(anon ? "Commento anonimo pubblicato" : "Commento pubblicato");
         });
       }
-      function openDetail(id) { state.detailId = id; replyToId = null; replyToNick = null; renderDetail(); openModal("detailModal"); }
+      function openDetail(id) {
+        var p0 = findPostLoose(id);
+        if (p0 && !isAdmin() && isPendingReview("post", p0.id)) { toast("Questo post è in revisione: l'admin lo sta controllando"); return; }
+        state.detailId = id; replyToId = null; replyToNick = null; renderDetail(); openModal("detailModal");
+      }
 
       /* Copia negli appunti il link diretto a un post:
          <origin>/#post-<id>. Usa la Clipboard API se disponibile, altrimenti
@@ -2567,7 +2637,7 @@
       function checkDeepLink() {
         if (!pendingDeepLink) return;
         var p = findPostLoose(pendingDeepLink);
-        if (!p || isBlockedAuthor(p)) return;
+        if (!p || isBlockedAuthor(p) || (!isAdmin() && isPendingReview("post", p.id))) return;
         pendingDeepLink = null;
         if ($("detailModal").classList.contains("open") && String(state.detailId) === String(p.id)) return;
         openDetail(p.id);
@@ -3193,7 +3263,7 @@
       function openUnderAi() {
         closeDrawer();
         if (!$("underAiMessages").children.length) {
-          underAiAddMsg("ai", "Ciao! Sono Under AI. Chiedimi qualcosa e cerco la risposta tra i post e i commenti di UnderForum, citandoti le fonti. Se nel forum non c'è niente su quell'argomento, te lo dico. I contenuti offensivi non li uso mai e li segnalo all'admin.");
+          underAiAddMsg("ai", "Ciao! Sono Under AI. Chiedimi qualcosa e cerco la risposta tra i post e i commenti di UnderForum, citandoti le fonti. Se nel forum non c'è niente su quell'argomento, te lo dico. I contenuti offensivi non li uso mai: finiscono in revisione e restano nascosti finché l'admin non li conferma o li elimina.");
         }
         openModal("underAiModal");
         setTimeout(function () { $("underAiInput").focus(); }, 50);
@@ -3390,7 +3460,8 @@
         closeModal("postModal");
         state.category = "Tutte"; state.tag = null; state.query = ""; state.aiQuery = "";
         go("home"); renderAll();
-        toast(anon ? "Post anonimo pubblicato!" : "Post pubblicato! 🎉");
+        if (isOffensivePost(p)) toast("Il tuo post contiene parole offensive: è in revisione, l'admin lo controllerà prima di pubblicarlo");
+        else toast(anon ? "Post anonimo pubblicato!" : "Post pubblicato! 🎉");
       });
 
       /* ================= Profilo pubblico ================= */
@@ -3429,7 +3500,7 @@
         var isMe = state.user && state.user.nickname === nick;
         var isBlocked = state.blocked.indexOf(nick) !== -1;
         var bio = bioFor(nick);
-        var userPosts = posts.filter(function (p) { return p.author === nick && !p.anon && !isBlockedAuthor(p); }).slice(0, 5);
+        var userPosts = posts.filter(function (p) { return p.author === nick && !p.anon && !isBlockedAuthor(p) && (isAdmin() || !isPendingReview("post", p.id)); }).slice(0, 5);
         var html = '<div class="profile-hero"><span class="avatar" style="background:' + a.color + '33;border-color:' + a.color + ';width:4.4rem;height:4.4rem;font-size:2.2rem">' + a.emoji + '</span>' +
           '<div><h3 style="margin:0;font-size:1.35rem">' + esc(nick) + '</h3><p style="margin:.15rem 0;color:var(--muted)">★ ' + st.points + ' punti · ' + esc(badgeForPoints(st.points)) + '</p></div></div>';
         if (bio) html += '<p style="color:var(--muted);margin:0 0 .6rem">' + esc(bio) + '</p>';
@@ -3705,6 +3776,21 @@
           b.addEventListener("click", function () {
             var r = findReport(b.getAttribute("data-rtype"), b.getAttribute("data-rtarget"), b.getAttribute("data-rreporter"));
             dismissReport(r);
+          });
+        });
+        /* "Conferma e pubblica" (solo per le segnalazioni automatiche in
+           revisione): il contenuto torna visibile. La riga non si
+           cancella ma diventa "Approvato": così la scansione non lo
+           ri-segnala e non ricade in revisione. */
+        body.querySelectorAll("[data-report-approve]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var r = findReport(b.getAttribute("data-rtype"), b.getAttribute("data-rtarget"), b.getAttribute("data-rreporter"));
+            if (!r) return;
+            if (sbClient) sbClient.from("reports").update({ reason: "Approvato", note: "Approvato dall'admin: il contenuto è visibile a tutti." }).eq("target_type", r.target_type).eq("target_id", String(r.target_id)).eq("reporter", r.reporter).then(function (res) { sbErr(res.error); });
+            r.reason = "Approvato";
+            underAiReportReasons[r.target_type + "|" + String(r.target_id)] = "Approvato";
+            toast("Contenuto approvato: ora è visibile a tutti");
+            renderAccount(); renderAll();
           });
         });
         $("profileForm").addEventListener("submit", function (e) {
