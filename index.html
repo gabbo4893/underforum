@@ -137,6 +137,12 @@
       .nav-item.active svg { color: var(--accent); }
       .nav-badge { margin-left: auto; background: var(--accent); color: var(--accent-ink); font-size: .75rem; font-weight: 900; border-radius: 999px; padding: .05rem .5rem; }
       .drawer-foot { margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+      /* ---------- Funzioni del forum (nel drawer) ---------- */
+      .drawer-features { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+      .drawer-features h3 { margin: 0 0 .6rem; font-size: .78rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+      .drawer-features ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
+      .drawer-features li { font-size: .88rem; line-height: 1.35; color: var(--muted); }
+      .drawer-features li strong { color: var(--text); font-weight: 800; }
       /* ---------- Menu fisso a sinistra su PC ---------- */
       @media (min-width: 761px) {
         body { padding-left: 320px; }
@@ -278,6 +284,16 @@
       .more-menu { position: absolute; right: 0; top: calc(100% + .3rem); z-index: 30; display: none; min-width: 11rem; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: .3rem; box-shadow: var(--shadow); }
       .more-menu.open { display: block; }
       .more-menu .act-btn { display: flex; width: 100%; text-align: left; }
+      /* ---------- Segnalazioni (solo admin, in Account) ---------- */
+      .report-row { border-top: 1px solid var(--border); padding: .8rem 0; }
+      .report-row:first-of-type { border-top: 0; padding-top: .2rem; }
+      .report-preview { color: var(--muted); font-size: .92rem; margin-top: .35rem; }
+      .report-preview strong { color: var(--text); }
+      .report-note { color: var(--muted); font-size: .88rem; margin-top: .25rem; font-style: italic; }
+      .report-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+      .edit-box { margin-top: .7rem; }
+      .edit-box .field { margin-bottom: .7rem; }
+      .edit-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .2rem; }
       
       .reactions { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .55rem; }
       .react-btn {
@@ -337,6 +353,10 @@
       /* ---------- Comments ---------- */
       .comment { border-top: 1px solid var(--border); padding: .85rem 0 .2rem; }
       .comment.solution { background: var(--green-soft); border: 1px solid var(--green); border-radius: 12px; padding: .85rem .9rem .4rem; margin-top: .7rem; }
+      .comment.reply { margin-left: 1.4rem; padding-left: .9rem; border-left: 3px solid var(--accent); }
+      .reply-to { display: flex; align-items: center; gap: .5rem; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; padding: .5rem .8rem; margin-bottom: .8rem; font-size: .92rem; }
+      .reply-to strong { color: var(--text); }
+      .reply-cancel { background: none; border: 0; color: var(--text); font-weight: 900; cursor: pointer; min-width: 2rem; min-height: 2rem; margin-left: auto; }
       .comment-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-size: .9rem; margin-bottom: .25rem; }
       .comment-body { color: var(--text); margin: 0 0 .4rem; }
       .comment .post-actions { border-top: 0; padding-top: .2rem; }
@@ -513,6 +533,34 @@
           Prova la nostra AI
         </button>
       </nav>
+      <div class="drawer-features">
+        <h3>Funzioni del forum</h3>
+        <ul>
+          <li>👤 <strong>Registrazione e accesso</strong> — crea un account con nickname, email e password per pubblicare.</li>
+          <li>👻 <strong>Post anonimi</strong> — pubblica senza mostrare il tuo nickname.</li>
+          <li>📷 <strong>Post con foto e sondaggi</strong> — allega una foto o aggiungi un sondaggio al post.</li>
+          <li>💬 <strong>Commenti con foto</strong> — rispondi ai post anche con una foto.</li>
+          <li>👍 <strong>Voti su e giù</strong> — vota post e commenti: i migliori salgono.</li>
+          <li>😀 <strong>Reazioni emoji</strong> — reagisci con un'emoji a post e commenti.</li>
+          <li>🔖 <strong>Salvataggi</strong> — salva i post con il segnalibro e ritrovali in Salvati.</li>
+          <li>✉️ <strong>Messaggi privati</strong> — scrivi in privato agli altri utenti del forum.</li>
+          <li>🚫 <strong>Bloccare utenti</strong> — nascondi i contenuti di chi non vuoi più vedere.</li>
+          <li>🗑️ <strong>Elimina i tuoi contenuti</strong> — cancella i tuoi post e commenti (l'admin può eliminare quelli di tutti).</li>
+          <li>✏️ <strong>Modifica post e commenti</strong> — correggi titolo e testo dei tuoi contenuti.</li>
+          <li>🚩 <strong>Segnala contenuti offensivi</strong> — segnala un post o un commento all'admin del forum.</li>
+          <li>💬 <strong>Rispondi a un commento</strong> — la risposta sta sotto il commento a cui rispondi.</li>
+          <li>🔗 <strong>Copia link diretto</strong> — condividi il link a un post preciso.</li>
+          <li>🙋 <strong>Filtro senza risposta</strong> — mostra solo i post che aspettano ancora una risposta.</li>
+          <li>🔍 <strong>Ricerca utenti</strong> — trova un utente per nickname in Classifica.</li>
+          <li>🏆 <strong>Classifica, reputazione e badge</strong> — punti aiuto, livelli e badge per chi aiuta di più.</li>
+          <li>✓ <strong>Segna come soluzione</strong> — l'autore del post segna la risposta migliore.</li>
+          <li>⭐ <strong>Post in evidenza e più discussi</strong> — i post fissati e quelli con più commenti.</li>
+          <li>✨ <strong>Under AI</strong> — chiedi una cosa e ti risponde citando i post del forum.</li>
+          <li>🏷️ <strong>Filtri per categoria e tag</strong> — trova i post per argomento o per tag.</li>
+          <li>🌙 <strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
+          <li>📱 <strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
+        </ul>
+      </div>
     </aside>
 
     <main class="wrap">
@@ -550,6 +598,7 @@
             <button class="chip on" data-sort="recenti">Più recenti</button>
             <button class="chip" data-sort="votati">Più votati</button>
             <button class="chip" data-sort="discussi">Più discussi</button>
+            <button class="chip" id="unansweredChip">🙋 Senza risposta</button>
           </div>
         </div>
         <p id="sortNote" style="margin:0 0 .9rem;color:var(--muted);font-size:.88rem"></p>
@@ -739,6 +788,32 @@
       </div>
     </div>
 
+    <!-- ================= SEGNALA CONTENUTO ================= -->
+    <div class="modal-scrim" id="reportModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+        <div class="modal-head">
+          <h2 id="reportTitle">🚩 Segnala contenuto</h2>
+          <button class="x-btn" data-close="reportModal" aria-label="Chiudi">✕</button>
+        </div>
+        <p style="color:var(--muted); margin:0 0 1rem; font-size:.93rem">La segnalazione arriva all'admin del forum. Il contenuto resta visibile finché l'admin non decide cosa fare.</p>
+        <div class="form-err" id="reportErr" role="alert"></div>
+        <form id="reportForm">
+          <div class="field">
+            <label>Motivo *</label>
+            <label class="check"><input type="radio" name="reportReason" value="Offensivo" checked /> Offensivo</label>
+            <label class="check"><input type="radio" name="reportReason" value="Spam" /> Spam</label>
+            <label class="check"><input type="radio" name="reportReason" value="Contenuto inappropriato" /> Contenuto inappropriato</label>
+            <label class="check"><input type="radio" name="reportReason" value="Altro" /> Altro</label>
+          </div>
+          <div class="field">
+            <label for="reportNote">Nota facoltativa</label>
+            <textarea class="input" id="reportNote" maxlength="300" placeholder="Se vuoi, spiega in poche parole cosa non va…"></textarea>
+          </div>
+          <button class="btn primary" type="submit" style="width:100%">Invia segnalazione</button>
+        </form>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -858,7 +933,7 @@
       function C(id, author, text, score, when, opts) {
         opts = opts || {};
         return { id: id, author: author, anon: !!opts.anon, text: text, score: score, myVote: 0,
-          when: when, solution: !!opts.solution, reactions: opts.reactions || {}, myReactions: {}, photo: opts.photo || null, createdAt: opts.createdAt || null };
+          when: when, solution: !!opts.solution, reactions: opts.reactions || {}, myReactions: {}, photo: opts.photo || null, createdAt: opts.createdAt || null, parentId: opts.parentId || null };
       }
       function P(id, o) {
         return { id: id, title: o.title, body: o.body, category: o.category, author: o.author || null,
@@ -962,6 +1037,7 @@
         userSearch: "",   // ricerca utente per nickname in Classifica
         catsExpanded: false, // griglia categorie in Home: false = solo le prime 2, true = tutte
         sort: "recenti",
+        unansweredOnly: false, // filtro "Senza risposta": true = solo post con zero commenti (non persistente, come catsExpanded)
         saved: {},             // id post -> true
         blocked: [],           // nickname bloccati
         detailId: null,
@@ -1058,6 +1134,17 @@
       var POLL_BASELINE = {};
       posts.forEach(function (pp) { if (pp.poll) POLL_BASELINE[String(pp.id)] = pp.poll.options.map(function (o) { return o.v; }); });
       loadState();
+      /* Segnalazioni (funzione 2): restano SOLO in memoria, MAI in
+         saveState()/localStorage. Vengono caricate da Supabase solo per
+         l'admin (loadReports); per gli altri utenti restano vuote. */
+      var reports = [];
+      var reportsLoaded = false; // true dopo il primo caricamento riuscito da admin
+      var reportTarget = null;   // { type: "post"|"comment", id: string } in attesa di invio
+      /* Modifica in corso (transitoria, NON persistita: non sta in state e
+         saveState() non la salva). Un solo contenuto alla volta: aprire la
+         modifica di un post chiude quella di un commento e viceversa.
+         Valori: String(id) del contenuto in modifica, oppure null. */
+      var editingPostId = null, editingCommentId = null;
       /* ================= Supabase (versione condivisa) ================= */
       /* URL e publishable key del progetto Supabase di Gabriel (organizzazione
          underforum, Europa). La publishable key e' fatta per stare nel browser;
@@ -1067,6 +1154,13 @@
       var sbClient = null;
       try { if (window.supabase && window.supabase.createClient) sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sbClient = null; }
       var cloudReady = false, cloudOfflineNotified = false;
+      /* Deep link #post-<id>: id letto dall'hash all'avvio (o da hashchange)
+         e tenuto in attesa finché il post non è disponibile in memoria
+         (cache locale subito, database dopo loadFromCloud). Viene azzerato
+         solo quando il dettaglio viene aperto davvero (vedi checkDeepLink):
+         se il post non c'è ancora, resta impostato e viene ricontrollato a
+         ogni sync, senza toast e senza effetti visibili. */
+      var pendingDeepLink = null;
       function cloudOffline() {
         if (!cloudOfflineNotified) {
           cloudOfflineNotified = true;
@@ -1154,8 +1248,8 @@
           reactions: r.reactions || {}, comments: []
         });
       }
-      function commentToRow(c, postId) { return { id: String(c.id), post_id: String(postId), author: c.author, anon: !!c.anon, text: c.text, score: c.score || 0, solution: !!c.solution, photo: c.photo || null, reactions: c.reactions || {}, when_text: c.when || nowText() }; }
-      function rowToComment(r) { return C(isNaN(Number(r.id)) ? r.id : Number(r.id), r.author, r.text, r.score || 0, whenFromRow(r), { anon: !!r.anon, solution: !!r.solution, reactions: r.reactions || {}, photo: r.photo || null, createdAt: r.created_at || null }); }
+      function commentToRow(c, postId) { return { id: String(c.id), post_id: String(postId), parent_id: c.parentId ? String(c.parentId) : null, author: c.author, anon: !!c.anon, text: c.text, score: c.score || 0, solution: !!c.solution, photo: c.photo || null, reactions: c.reactions || {}, when_text: c.when || nowText() }; }
+      function rowToComment(r) { return C(isNaN(Number(r.id)) ? r.id : Number(r.id), r.author, r.text, r.score || 0, whenFromRow(r), { anon: !!r.anon, solution: !!r.solution, reactions: r.reactions || {}, photo: r.photo || null, createdAt: r.created_at || null, parentId: r.parent_id == null ? null : (isNaN(Number(r.parent_id)) ? r.parent_id : Number(r.parent_id)) }); }
 
       /* ---------- Scritture su Supabase (fire-and-forget, non bloccano il sito) ---------- */
       function cloudUpsertProfile(u) {
@@ -1187,6 +1281,18 @@
       function cloudUpdateComment(c) {
         if (!sbClient) return;
         sbClient.from("comments").update({ score: c.score, solution: !!c.solution, reactions: c.reactions || {} }).eq("id", String(c.id)).then(function (r) { sbErr(r.error); });
+      }
+      /* Modifica del testo: solo title/body per i post, solo text per i
+         commenti. Niente nuove colonne. Fire-and-forget come le altre
+         scritture cloud: l'oggetto locale è già aggiornato, se il database
+         non risponde il testo resta salvato in locale (saveState). */
+      function cloudUpdatePostText(p) {
+        if (!sbClient) return;
+        sbClient.from("posts").update({ title: p.title, body: p.body }).eq("id", String(p.id)).then(function (r) { sbErr(r.error); });
+      }
+      function cloudUpdateCommentText(c) {
+        if (!sbClient) return;
+        sbClient.from("comments").update({ text: c.text }).eq("id", String(c.id)).then(function (r) { sbErr(r.error); });
       }
       function cloudUpsertPostVote(p) {
         if (!sbClient || !state.user) return;
@@ -1404,6 +1510,9 @@
               state.conversations = conv;
             }
           }
+          /* Segnalazioni: solo per l'admin (loadReports si occupa della
+             guardia e azzera la lista per gli altri utenti). */
+          await loadReports();
           /* Ricalcolo i conteggi dei sondaggi dai voti reali (poll_votes):
              il conteggio salvato nel post puo' essere rimasto indietro
              (ricarica subito dopo il voto) o essere doppio (voto dato
@@ -1422,13 +1531,20 @@
           }
           cloudReady = true;
           saveState();
-          renderAll();
-          if ($("detailModal").classList.contains("open")) renderDetail();
-          if ($("profileModal").classList.contains("open") && state.profileNick) openProfile(state.profileNick);
-          if (state.view === "salvati") renderSaved();
-          if (state.view === "classifica") renderLeaderboard();
-          if (state.view === "messaggi") renderMessages();
-          if (state.view === "account") renderAccount();
+          /* Se c'e' una modifica in corso (modulo inline aperto), NON
+             re-renderizzo: il refresh distruggerebbe il modulo e il testo
+             non ancora salvato. I dati sono comunque stati fusi sopra e il
+             prossimo sync dopo la chiusura della modifica ri-renderizza. */
+          if (editingPostId === null && editingCommentId === null) {
+            renderAll();
+            if ($("detailModal").classList.contains("open")) renderDetail();
+            if ($("profileModal").classList.contains("open") && state.profileNick) openProfile(state.profileNick);
+            if (state.view === "salvati") renderSaved();
+            if (state.view === "classifica") renderLeaderboard();
+            if (state.view === "messaggi") renderMessages();
+            if (state.view === "account") renderAccount();
+            checkDeepLink();
+          }
         } catch (e) { sbErr(e); cloudOffline(); }
       }
 
@@ -1511,6 +1627,205 @@
         cloudPromise.then(function (ok) { if (!ok) toast("Attenzione: il database non ha risposto, la cancellazione potrebbe non essere condivisa"); });
       }
 
+      /* ================= Segnala contenuti offensivi (funzione 2) ================= */
+      /* Il contenuto segnalato resta visibile finche' l'admin non agisce:
+         qui non si nasconde e non si cancella mai nulla. I report stanno
+         solo in memoria (var reports, mai in saveState) e vengono caricati
+         da Supabase solo per l'admin. */
+      function openReport(type, id) {
+        if (!requireLogin("segnalare un contenuto")) return;
+        reportTarget = { type: type, id: String(id) };
+        var first = document.querySelector("input[name='reportReason'][value='Offensivo']");
+        if (first) first.checked = true;
+        $("reportNote").value = "";
+        $("reportErr").classList.remove("show");
+        openModal("reportModal");
+      }
+      function submitReport(e) {
+        e.preventDefault();
+        if (!state.user || !reportTarget) return;
+        var reason = "";
+        document.querySelectorAll("input[name='reportReason']").forEach(function (r) { if (r.checked) reason = r.value; });
+        if (!reason) {
+          var er = $("reportErr");
+          er.textContent = "Scegli un motivo per la segnalazione.";
+          er.classList.add("show");
+          return;
+        }
+        var note = $("reportNote").value.trim().slice(0, 300);
+        var target = reportTarget;
+        if (!sbClient) { toast("Database non collegato: la segnalazione non è stata inviata"); return; }
+        var nick = state.user.nickname;
+        /* Anti-duplicato (1): select preventiva. Se esiste gia' una riga
+           (target_type, target_id, reporter) non inserisco niente. */
+        sbClient.from("reports").select("target_type").eq("target_type", target.type).eq("target_id", target.id).eq("reporter", nick).then(function (chk) {
+          if (chk.error) { sbErr(chk.error); toast("Non riesco a controllare le segnalazioni, riprova"); return; }
+          if (chk.data && chk.data.length) { closeModal("reportModal"); toast("Hai già segnalato questo contenuto"); return; }
+          sbClient.from("reports").insert({ target_type: target.type, target_id: target.id, reporter: nick, reason: reason, note: note || null }).then(function (r) {
+            if (r.error) {
+              /* Anti-duplicato (2, backstop per doppio invio contemporaneo):
+                 la PK tripla rifiuta il secondo insert con 23505. */
+              if (r.error.code === "23505") { closeModal("reportModal"); toast("Hai già segnalato questo contenuto"); return; }
+              sbErr(r.error);
+              toast("La segnalazione non è stata inviata, riprova");
+              return;
+            }
+            /* Se chi segnala e' l'admin, la riga entra subito nella lista
+               locale cosi' in Account la vede senza ricaricare. */
+            if (isAdmin()) reports.push({ target_type: target.type, target_id: target.id, reporter: nick, reason: reason, note: note || null, created_at: new Date().toISOString() });
+            closeModal("reportModal");
+            toast("Segnalazione inviata. Grazie, l'admin la controllerà.");
+          });
+        });
+      }
+      /* Carica TUTTE le segnalazioni, solo se l'utente corrente e' admin.
+         Chiamata da loadFromCloud (P6) e, al primo accesso ad Account, da
+         reportsSectionHtml (P10). Per i non-admin azzera la lista. */
+      async function loadReports() {
+        if (!sbClient || !state.user || !isAdmin()) { reports = []; reportsLoaded = false; return; }
+        var r = await sbClient.from("reports").select("*").order("created_at", { ascending: false });
+        if (r.error) { sbErr(r.error); return; }
+        reports = r.data || [];
+        reportsLoaded = true;
+      }
+      function findReport(type, targetId, reporter) {
+        var found = null;
+        reports.forEach(function (r) { if (r.target_type === type && String(r.target_id) === String(targetId) && r.reporter === reporter) found = r; });
+        return found;
+      }
+      function findPostWithComment(commentId) {
+        var out = null;
+        posts.forEach(function (p) {
+          (p.comments || []).forEach(function (c) { if (String(c.id) === String(commentId)) out = { post: p, comment: c }; });
+        });
+        return out;
+      }
+      /* Anteprima del contenuto segnalato per la lista admin. Se il
+         contenuto e' gia' stato eliminato, lo dice invece di sparire. */
+      function reportTargetPreview(r) {
+        if (r.target_type === "post") {
+          var p = findPostLoose(r.target_id);
+          if (!p) return { label: "Post eliminato", text: "Questo post non c'è più." };
+          return { label: "Post di " + (p.anon || !p.author ? "Anonimo" : p.author), text: p.title };
+        }
+        var holder = findPostWithComment(r.target_id);
+        if (!holder) return { label: "Commento eliminato", text: "Questo commento non c'è più." };
+        var c = holder.comment;
+        return { label: "Commento di " + (c.anon || !c.author ? "Anonimo" : c.author) + " (sul post: " + holder.post.title + ")", text: c.text };
+      }
+      /* Cancella una segnalazione da Supabase e dalla lista locale.
+         silent=true: senza toast e senza re-render (lo fa chi chiama). */
+      function dismissReport(r, silent) {
+        if (!r) return;
+        reports = reports.filter(function (x) { return !(x.target_type === r.target_type && String(x.target_id) === String(r.target_id) && x.reporter === r.reporter); });
+        if (sbClient) sbClient.from("reports").delete().eq("target_type", r.target_type).eq("target_id", String(r.target_id)).eq("reporter", r.reporter).then(function (res) { sbErr(res.error); });
+        if (!silent) { toast("Segnalazione ignorata"); renderAccount(); }
+      }
+      /* Sezione "Segnalazioni" per renderAccount (P10). Ritorna "" per i
+         non-admin. Al primo accesso, se i report non sono ancora stati
+         caricati, mostra "Caricamento…" e li carica, poi ri-renderizza
+         Account una sola volta (il flag reportsLoaded evita il loop). */
+      function reportsSectionHtml() {
+        if (!isAdmin()) return "";
+        var html = '<div class="panel" style="margin-top:1rem"><h3>🚩 Segnalazioni</h3>';
+        if (!reportsLoaded) {
+          html += '<p style="color:var(--muted);margin:0">Caricamento segnalazioni…</p></div>';
+          loadReports().then(function () { if (state.view === "account") renderAccount(); });
+          return html;
+        }
+        if (!reports.length) {
+          html += '<p style="color:var(--muted);margin:0">Nessuna segnalazione. Quando un utente segnala un post o un commento, lo vedrai qui.</p>';
+          return html + "</div>";
+        }
+        html += reports.map(function (r) {
+          var prev = reportTargetPreview(r);
+          return '<div class="report-row">' +
+            '<div><strong>' + esc(r.reporter) + '</strong> ha segnalato ' + (r.target_type === "post" ? "un post" : "un commento") + ' · <span class="badge">' + esc(r.reason) + '</span> · <span style="color:var(--faint);font-size:.85rem">' + esc(formatDateTime(r.created_at)) + '</span></div>' +
+            '<div class="report-preview"><strong>' + esc(prev.label) + '</strong> — ' + esc(prev.text) + '</div>' +
+            (r.note ? '<div class="report-note">Nota: ' + esc(r.note) + '</div>' : '') +
+            '<div class="report-actions">' +
+            '<button class="btn sm" data-report-goto data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Vai al post</button>' +
+            '<button class="btn sm danger" data-report-delete data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Elimina contenuto</button>' +
+            '<button class="btn sm" data-report-ignore data-rtype="' + esc(r.target_type) + '" data-rtarget="' + esc(r.target_id) + '" data-rreporter="' + esc(r.reporter) + '">Ignora</button>' +
+            '</div></div>';
+        }).join("");
+        return html + "</div>";
+      }
+      /* Registrazione del submit: la modale e' HTML statico nel body, quindi
+         esiste gia' quando questo script (in fondo al body) viene eseguito.
+         Una sola volta, come per loginForm/registerForm. */
+      $("reportForm").addEventListener("submit", submitReport);
+
+      /* ---------- Modifica post/commento (solo l'autore, o l'admin) ---------- */
+      /* Risale dal bottone premuto fino al contenitore .edit-box del modulo
+         inline (senza closest: nel file si usa parentElement, es. riga ~2094).
+         Serve perché lo stesso post può comparire più volte nella pagina e
+         gli input non hanno id: i valori vanno letti nel box giusto. */
+      function findEditBox(el) {
+        var box = el;
+        while (box && !(box.classList && box.classList.contains("edit-box"))) box = box.parentElement;
+        return box;
+      }
+      function startPostEdit(p) {
+        if (!p || (!isMyPost(p) && !isAdmin())) return;
+        editingPostId = String(p.id);
+        editingCommentId = null;
+        if (typeof replyToId !== "undefined") { replyToId = null; replyToNick = null; }
+        refresh();
+        var t = document.querySelector(".edit-post-title");
+        if (t) t.focus();
+      }
+      function cancelPostEdit() { editingPostId = null; refresh(); }
+      function savePostEdit(btn) {
+        var box = findEditBox(btn);
+        if (!box) return;
+        var p = findPostLoose(btn.getAttribute("data-saveeditpost"));
+        if (!p || (!isMyPost(p) && !isAdmin())) { editingPostId = null; refresh(); return; }
+        var titleEl = box.querySelector(".edit-post-title");
+        var bodyEl = box.querySelector(".edit-post-body");
+        var title = titleEl ? titleEl.value.trim() : "";
+        var body = bodyEl ? bodyEl.value.trim() : "";
+        if (titleEl) titleEl.classList.toggle("invalid", !title);
+        if (bodyEl) bodyEl.classList.toggle("invalid", !body);
+        if (!title || !body) { toast("Scrivi sia il titolo sia il testo del post"); return; }
+        p.title = title;
+        p.body = body;
+        cloudUpdatePostText(p);
+        saveState();
+        editingPostId = null;
+        refresh();
+        toast("Post modificato");
+      }
+      function startCommentEdit(p, c) {
+        if (!p || !c || (!isMyComment(c) && !isAdmin())) return;
+        editingCommentId = String(c.id);
+        editingPostId = null;
+        if (typeof replyToId !== "undefined") { replyToId = null; replyToNick = null; }
+        refresh();
+        var t = document.querySelector(".edit-comment-text");
+        if (t) t.focus();
+      }
+      function cancelCommentEdit() { editingCommentId = null; refresh(); }
+      function saveCommentEdit(btn) {
+        var box = findEditBox(btn);
+        if (!box) return;
+        var p = findPostLoose(btn.getAttribute("data-post"));
+        if (!p) { editingCommentId = null; refresh(); return; }
+        var cid = btn.getAttribute("data-saveeditcomment"), c = null;
+        p.comments.forEach(function (x) { if (String(x.id) === cid) c = x; });
+        if (!c || (!isMyComment(c) && !isAdmin())) { editingCommentId = null; refresh(); return; }
+        var textEl = box.querySelector(".edit-comment-text");
+        var text = textEl ? textEl.value.trim() : "";
+        if (textEl) textEl.classList.toggle("invalid", !text);
+        if (!text) { toast("Scrivi il testo del commento"); return; }
+        c.text = text;
+        cloudUpdateCommentText(c);
+        saveState();
+        editingCommentId = null;
+        refresh();
+        toast("Commento modificato");
+      }
+
       function registeredUserFor(nick) {
         var f = null;
         state.users.forEach(function (u) { if (u.nickname === nick) f = u; });
@@ -1533,6 +1848,8 @@
       function pluralSoluzioni(n) { return n === 1 ? "1 soluzione" : n + " soluzioni"; }
       function pluralVoti(n) { return n === 1 ? "1 voto" : n + " voti"; }
       function performLogout() {
+        reports = [];
+        reportsLoaded = false;
         state.user = null;
         state.saved = {};
         state.blocked = [];
@@ -1750,14 +2067,41 @@
         if (!state.user || item.anon || !item.author || item.author === state.user.nickname) return "";
         return '<button class="act-btn" data-block="' + esc(item.author) + '">🚫 Blocca</button>';
       }
+      /* Voce "Segnala" del menu "···": stessa condizione di Blocca (solo
+         da loggati, solo su contenuti firmati DEGLI ALTRI, mai anonimi,
+         mai i propri). Il contenuto segnalato resta visibile. */
+      function reportBtnHtml(item, kind) {
+        if (!state.user || item.anon || !item.author || item.author === state.user.nickname) return "";
+        return '<button class="act-btn" data-report="' + kind + '" data-target="' + item.id + '">🚩 Segnala</button>';
+      }
       /* Menu "···": nasconde Blocca ed Elimina finché non lo si apre.
          Se nessuna delle due voci è disponibile per quell'utente, il
          bottone "···" non compare proprio. */
-      function moreMenuHtml(blockHtml, delHtml) {
-        if (!blockHtml && !delHtml) return "";
-        return '<span class="more-wrap"><button class="act-btn" type="button" data-more aria-label="Altre azioni" aria-haspopup="true">···</button><span class="more-menu">' + blockHtml + delHtml + '</span></span>';
+      function moreMenuHtml(blockHtml, delHtml, extraHtml) {
+        if (!blockHtml && !delHtml && !extraHtml) return "";
+        return '<span class="more-wrap"><button class="act-btn" type="button" data-more aria-label="Altre azioni" aria-haspopup="true">···</button><span class="more-menu">' + (extraHtml || "") + blockHtml + delHtml + '</span></span>';
+      }
+      /* Modulo inline di modifica del post: solo titolo e testo. Foto,
+         sondaggio, categoria e tag restano come sono (foto e sondaggio
+         mostrati in sola lettura qui sotto). */
+      function editPostHtml(p) {
+        var html = '<article class="post-card' + (p.pinned ? " pinned" : "") + '">';
+        html += '<div class="post-top"><span class="cat-pill" style="background:' + catColor(p.category) + '22;border-color:' + catColor(p.category) + '66">' + esc(p.category) + '</span>';
+        if (p.pinned) html += '<span class="pin-pill">📌 Fissato</span>';
+        html += '<span class="post-when">' + esc(p.when) + '</span></div>';
+        html += '<div class="post-author">' + authorHtml(p) + '</div>';
+        html += '<div class="edit-box">';
+        html += '<div class="field"><label>Modifica il titolo</label><input class="input edit-post-title" type="text" maxlength="110" value="' + esc(p.title) + '" /></div>';
+        html += '<div class="field"><label>Modifica il testo</label><textarea class="input edit-post-body" maxlength="3000">' + esc(p.body) + '</textarea></div>';
+        html += '<p style="color:var(--faint);font-size:.82rem;margin:.2rem 0 .7rem">Foto, sondaggio, categoria e tag non si possono modificare.</p>';
+        html += '<div class="edit-actions"><button class="btn primary" type="button" data-saveeditpost="' + p.id + '">Salva</button><button class="btn" type="button" data-canceleditpost="' + p.id + '">Annulla</button></div>';
+        html += '</div>';
+        if (p.photo) html += '<img class="post-photo" src="' + p.photo + '" alt="Foto allegata al post" />';
+        html += pollHtml(p);
+        return html + '</article>';
       }
       function postCardHtml(p, inDetail) {
+        if (editingPostId !== null && String(editingPostId) === String(p.id)) return editPostHtml(p);
         var saved = !!state.saved[p.id];
         var html = '<article class="post-card' + (p.pinned ? " pinned" : "") + '">';
         html += '<div class="post-top"><span class="cat-pill" style="background:' + catColor(p.category) + '22;border-color:' + catColor(p.category) + '66">' + esc(p.category) + '</span>';
@@ -1780,7 +2124,7 @@
           '<button class="vote-btn down' + (p.myVote === -1 ? " on" : "") + '" data-vote="-1" data-post="' + p.id + '" aria-label="Voto negativo">▼</button></span>' +
           '<button class="act-btn" data-open="' + p.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>' + pluralCommenti(p.comments.length) + '</button>' +
           '<button class="act-btn' + (saved ? " saved" : "") + '" data-save="' + p.id + '" aria-pressed="' + saved + '"><svg viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>' + (saved ? "Salvato" : "Salva") + '</button>' +
-          moreMenuHtml(blockBtnHtml(p), (isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '') +
+          moreMenuHtml(blockBtnHtml(p), (isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '', '<button class="act-btn" data-copylink="' + p.id + '" aria-label="Copia il link a questo post">🔗 Copia link</button>' + ((isMyPost(p) || isAdmin()) ? '<button class="act-btn" data-editpost="' + p.id + '" aria-label="Modifica questo post">✏️ Modifica</button>' : '') + reportBtnHtml(p, "post")) +
           '</div>';
         html += reactionsHtml(p, "post", p.id);
         return html + "</article>";
@@ -1790,6 +2134,7 @@
         var list = posts.filter(function (p) { return !isBlockedAuthor(p); });
         if (state.category !== "Tutte") list = list.filter(function (p) { return p.category === state.category; });
         if (state.tag) list = list.filter(function (p) { return p.tags.indexOf(state.tag) !== -1; });
+        if (state.unansweredOnly) list = list.filter(function (p) { return p.comments.length === 0; });
         if (state.aiQuery) {
           var scored = aiScore(state.aiQuery);
           var ids = {}; scored.forEach(function (s) { ids[s.p.id] = s.s; });
@@ -1858,7 +2203,7 @@
       }
       function renderSpotlight() {
         var wrap = $("spotlightWrap");
-        if (state.category !== "Tutte" || state.tag || state.query || state.aiQuery) { wrap.innerHTML = ""; return; }
+        if (state.category !== "Tutte" || state.tag || state.query || state.aiQuery || state.unansweredOnly) { wrap.innerHTML = ""; return; }
         var visible = posts.filter(function (p) { return !isBlockedAuthor(p); });
         var featured = visible.slice().sort(function (a, b) { return b.score - a.score; })[0];
         var discussed = visible.slice().sort(function (a, b) { return b.comments.length - a.comments.length; })[0];
@@ -1877,7 +2222,7 @@
         else if (state.category !== "Tutte") title = "Post in " + state.category;
         $("feedTitle").textContent = title;
         var sn = $("sortNote");
-        if (sn) sn.textContent = state.sort === "votati" ? "Ordinamento per punteggio su tutti i post, fissati inclusi." : state.sort === "discussi" ? "Ordinamento per numero di commenti su tutti i post, fissati inclusi." : "I post fissati restano in alto; gli altri sono in ordine di pubblicazione.";
+        if (sn) sn.textContent = (state.unansweredOnly ? "Mostrati solo i post senza risposte. " : "") + (state.sort === "votati" ? "Ordinamento per punteggio su tutti i post, fissati inclusi." : state.sort === "discussi" ? "Ordinamento per numero di commenti su tutti i post, fissati inclusi." : "I post fissati restano in alto; gli altri sono in ordine di pubblicazione.");
         var af = $("activeFilter");
         if (state.tag || state.query || state.aiQuery) {
           af.classList.add("show");
@@ -1911,8 +2256,33 @@
       }
 
       /* ================= Dettaglio post ================= */
-      function commentHtml(c, p) {
+      /* Modulo inline di modifica del commento: solo il testo. La foto
+         allegata, se c'è, resta visibile in sola lettura qui sotto. */
+      function editCommentHtml(c, p) {
         var html = '<div class="comment' + (c.solution ? " solution" : "") + '" id="comment-' + c.id + '">';
+        html += '<div class="comment-head">' + authorHtml(c);
+        if (c.solution) html += '<span class="sol-pill">✓ Soluzione</span>';
+        html += '<span style="color:var(--faint);font-size:.82rem">' + esc(c.when) + '</span></div>';
+        html += '<div class="edit-box">';
+        html += '<div class="field"><label>Modifica il commento</label><textarea class="input edit-comment-text" maxlength="1500" style="min-height:5rem">' + esc(c.text) + '</textarea></div>';
+        html += '<div class="edit-actions"><button class="btn primary" type="button" data-saveeditcomment="' + c.id + '" data-post="' + p.id + '">Salva</button><button class="btn" type="button" data-canceleditcomment="' + c.id + '">Annulla</button></div>';
+        html += '</div>';
+        if (c.photo) html += '<img class="post-photo" src="' + c.photo + '" alt="Foto allegata al commento" />';
+        return html + '</div>';
+      }
+      /* Risposta in corso nel dettaglio post (transitoria, solo in memoria):
+         replyToId = id del commento di PRIMO LIVELLO sotto cui annidare la
+         risposta (mai l'id di una risposta: un solo livello);
+         replyToNick = nick mostrato in "Rispondi a …" (quello del commento
+         effettivamente toccato, "anonimo" se anonimo). null = commento normale.
+         Variabili di modulo e NON campi di state: una risposta iniziata e non
+         inviata NON deve sopravvivere alla ricarica. Azzerate da openDetail,
+         dalla ✕ e dall'invio. */
+      var replyToId = null;
+      var replyToNick = null;
+      function commentHtml(c, p, isReply) {
+        if (editingCommentId !== null && String(editingCommentId) === String(c.id)) return editCommentHtml(c, p);
+        var html = '<div class="comment' + (c.solution ? " solution" : "") + (isReply ? " reply" : "") + '" id="comment-' + c.id + '">';
         html += '<div class="comment-head">' + authorHtml(c);
         if (c.solution) html += '<span class="sol-pill">✓ Soluzione</span>';
         html += '<span style="color:var(--faint);font-size:.82rem">' + esc(c.when) + '</span></div>';
@@ -1922,8 +2292,9 @@
           '<span class="vote-box"><button class="vote-btn up' + (c.myVote === 1 ? " on" : "") + '" data-cvote="1" data-post="' + p.id + '" data-comment="' + c.id + '" aria-label="Voto positivo al commento">▲</button>' +
           '<span class="vote-score">' + c.score + '</span>' +
           '<button class="vote-btn down' + (c.myVote === -1 ? " on" : "") + '" data-cvote="-1" data-post="' + p.id + '" data-comment="' + c.id + '" aria-label="Voto negativo al commento">▼</button></span>' +
-          (!c.solution && state.user && p.author === state.user.nickname && !p.anon ? '<button class="act-btn" data-solution="' + c.id + '" data-post="' + p.id + '">✓ Segna come soluzione</button>' : '') +
-          moreMenuHtml(blockBtnHtml(c), (isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '') +
+          (state.user ? '<button class="act-btn" data-reply="' + c.id + '" data-post="' + p.id + '">💬 Rispondi</button>' : '') +
+          (!c.solution && !isReply && state.user && p.author === state.user.nickname && !p.anon ? '<button class="act-btn" data-solution="' + c.id + '" data-post="' + p.id + '">✓ Segna come soluzione</button>' : '') +
+          moreMenuHtml(blockBtnHtml(c), (isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '', ((isMyComment(c) || isAdmin()) ? '<button class="act-btn" data-editcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Modifica questo commento">✏️ Modifica</button>' : '') + reportBtnHtml(c, "comment")) +
           '</div>';
         html += reactionsHtml(c, "comment", p.id);
         return html + "</div>";
@@ -1937,11 +2308,31 @@
         var html = postCardHtml(p, true);
         html += '<h3 style="margin:1.4rem 0 .2rem">Commenti (' + comments.length + ')</h3>';
         if (!sorted.length) html += '<p style="color:var(--muted)">Ancora nessun commento: scrivi tu la prima risposta!</p>';
-        html += sorted.map(function (c) { return commentHtml(c, p); }).join("");
+        /* Risposte annidate (un solo livello): i commenti di primo livello
+           restano ordinati come prima (soluzione prima, poi punteggio); le
+           risposte stanno subito sotto il loro genitore, in ordine cronologico
+           (id crescente: gli id sono timestamp da nextId(), quindi crescente =
+           più vecchio prima). Le risposte NON partecipano all'ordinamento di
+           primo livello e non possono essere soluzione. */
+        var topLevel = sorted.filter(function (c) { return !c.parentId; });
+        var repliesByParent = {};
+        sorted.forEach(function (c) { if (c.parentId) { var k = String(c.parentId); if (!repliesByParent[k]) repliesByParent[k] = []; repliesByParent[k].push(c); } });
+        Object.keys(repliesByParent).forEach(function (k) { repliesByParent[k].sort(function (a, b) { return a.id - b.id; }); });
+        var seenReply = {};
+        html += topLevel.map(function (c) {
+          var out = commentHtml(c, p, false);
+          (repliesByParent[String(c.id)] || []).forEach(function (r) { seenReply[String(r.id)] = true; out += commentHtml(r, p, true); });
+          return out;
+        }).join("");
+        /* Risposte orfane (genitore bloccato — filtrato da isBlockedAuthor —
+           eliminato, o non ancora caricato): non si perdono, si mostrano in
+           fondo come commenti normali (senza indentazione). */
+        sorted.forEach(function (c) { if (c.parentId && !seenReply[String(c.id)]) html += commentHtml(c, p, false); });
         var draft = state.commentDrafts[p.id] || { text: "", anon: false, photo: null };
         state.commentDrafts[p.id] = draft;
         state.commentPhotoData = draft.photo || null;
         html += '<form id="commentForm" style="margin-top:1.2rem;border-top:1px solid var(--border);padding-top:1rem">' +
+          (replyToId != null ? '<div class="reply-to" id="replyToBar">Rispondi a <strong>' + esc(replyToNick || "anonimo") + '</strong><button type="button" class="reply-cancel" id="replyCancel" aria-label="Annulla risposta" title="Annulla risposta">✕</button></div>' : "") +
           '<div class="field"><label for="commentText">La tua risposta</label>' +
           '<textarea class="input" id="commentText" required maxlength="1500" placeholder="Scrivi un commento utile, gentile o divertente…" style="min-height:5rem">' + esc(draft.text || "") + '</textarea></div>' +
           '<div class="field"><label for="commentPhoto">Foto allegata <span style="color:var(--faint); font-weight:600">(facoltativa)</span></label>' +
@@ -1968,6 +2359,8 @@
           showCommentPhoto(null);
           if (showToast) toast("Foto allegata rimossa");
         }
+        var rCancel = $("replyCancel");
+        if (rCancel) rCancel.addEventListener("click", function () { replyToId = null; replyToNick = null; renderDetail(); var t2 = $("commentText"); if (t2) t2.focus(); });
         if (cText) cText.addEventListener("input", function () { draft.text = cText.value; });
         if (cAnon) cAnon.addEventListener("change", function () { draft.anon = cAnon.checked; });
         if (cRemove) cRemove.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); clearCommentPhoto(true); });
@@ -1987,18 +2380,89 @@
           var anon = $("commentAnon").checked;
           var txt = $("commentText").value.trim();
           if (!txt) return;
-          var c = C(nextId(), anon ? null : state.user.nickname, txt, 0, nowText(), { anon: anon, photo: draft.photo || null });
+          /* Se si sta rispondendo, il genitore deve esistere ancora ed essere
+             di primo livello: se nel frattempo è stato eliminato (o il DB lo
+             ha rimosso con la cascade), la risposta diventa un commento normale
+             invece di un orfano con parent_id inesistente. */
+          var parent = null;
+          if (replyToId != null) { p.comments.forEach(function (x) { if (String(x.id) === String(replyToId) && !x.parentId) parent = x; }); }
+          var c = C(nextId(), anon ? null : state.user.nickname, txt, 0, nowText(), { anon: anon, photo: draft.photo || null, parentId: parent ? parent.id : null });
           p.comments.push(c);
           if (anon) rememberMyAnon("comment", c.id);
           cloudInsertComment(p, c);
           delete state.commentDrafts[p.id];
           state.commentPhotoData = null;
+          replyToId = null; replyToNick = null;
           saveState();
           renderDetail(); renderAll();
           toast(anon ? "Commento anonimo pubblicato" : "Commento pubblicato");
         });
       }
-      function openDetail(id) { state.detailId = id; renderDetail(); openModal("detailModal"); }
+      function openDetail(id) { state.detailId = id; replyToId = null; replyToNick = null; renderDetail(); openModal("detailModal"); }
+
+      /* Copia negli appunti il link diretto a un post:
+         <origin>/#post-<id>. Usa la Clipboard API se disponibile, altrimenti
+         ripiega su textarea temporanea + document.execCommand("copy")
+         (contesti non sicuri / browser vecchi / permesso negato). */
+      function copyPostLink(id) {
+        var url = location.origin + "/#post-" + id;
+        function done(ok) { toast(ok ? "Link copiato" : "Non sono riuscito a copiare il link"); }
+        function fallbackCopy() {
+          var ta = document.createElement("textarea");
+          ta.value = url;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () { done(true); }, function () { fallbackCopy(); });
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      /* Legge l'hash #post-<id> dall'URL. Restituisce l'id come stringa
+         (così com'è, senza conversioni) oppure null se l'hash non è un
+         deep link a un post. Solo post: #comment-... o altri hash non
+         vengono mai interpretati. */
+      function readPostHash() {
+        var m = /^#post-(.+)$/.exec(location.hash || "");
+        if (!m || !m[1]) return null;
+        return m[1];
+      }
+
+      /* Apre il dettaglio del post in attesa (pendingDeepLink), se il post
+         è disponibile in memoria. Da chiamare: all'avvio (cache locale),
+         alla fine di loadFromCloud (dati dal database) e su hashchange.
+         - Risoluzione con findPostLoose (confronto String()), perché l'id
+           dall'hash è una stringa mentre in JS gli id sono numeri.
+         - Si passa a openDetail(p.id), cioè l'id numerico reale del post:
+           state.detailId resta numerico come in tutto il resto del codice
+           (data-open usa parseInt; renderDetail usa findPost con === stretto).
+           openDetail e renderDetail NON vengono modificati.
+         - Post dell'autore bloccato: trattato come non trovato (il feed
+           nasconde già quei post con isBlockedAuthor); nessun toast.
+         - Post non trovato: NON si fa nulla e pendingDeepLink RESTA
+           impostato (vedi sotto il perché). Nessun toast, mai.
+         - pendingDeepLink si azzera solo quando il dettaglio viene aperto
+           (o è già aperto sullo stesso post): così un sync successivo non
+           riapre il modale dopo che l'utente lo ha chiuso. */
+      function checkDeepLink() {
+        if (!pendingDeepLink) return;
+        var p = findPostLoose(pendingDeepLink);
+        if (!p || isBlockedAuthor(p)) return;
+        pendingDeepLink = null;
+        if ($("detailModal").classList.contains("open") && String(state.detailId) === String(p.id)) return;
+        openDetail(p.id);
+      }
 
       /* ================= Eventi sui post (deleghe locali) ================= */
       function refresh() {
@@ -2122,6 +2586,31 @@
             refresh();
           });
         });
+        root.querySelectorAll("[data-reply]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            if (!requireLogin("rispondere")) return;
+            var p = findPost(parseInt(b.getAttribute("data-post"), 10));
+            if (!p) return;
+            var clickedId = b.getAttribute("data-reply");
+            var clicked = null;
+            p.comments.forEach(function (x) { if (String(x.id) === String(clickedId)) clicked = x; });
+            if (!clicked) return;
+            /* Un solo livello: se si risponde a una risposta annidata, il
+               genitore effettivo è il commento di primo livello che la
+               contiene (clicked.parentId); se si risponde a un commento di
+               primo livello, il genitore è lui stesso. */
+            replyToId = clicked.parentId ? clicked.parentId : clicked.id;
+            replyToNick = (clicked.anon || !clicked.author) ? "anonimo" : clicked.author;
+            editingCommentId = null; editingPostId = null;
+            renderDetail();
+            var t = $("commentText"); if (t) t.focus();
+          });
+        });
+        root.querySelectorAll("[data-copylink]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            copyPostLink(b.getAttribute("data-copylink"));
+          });
+        });
         root.querySelectorAll("[data-delpost]").forEach(function (b) {
           b.addEventListener("click", function (e) {
             e.stopPropagation();
@@ -2136,6 +2625,52 @@
             var cid = b.getAttribute("data-delcomment"), c = null;
             p.comments.forEach(function (x) { if (String(x.id) === cid) c = x; });
             deleteComment(p, c);
+          });
+        });
+        root.querySelectorAll("[data-report]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            openReport(b.getAttribute("data-report"), b.getAttribute("data-target"));
+          });
+        });
+        root.querySelectorAll("[data-editpost]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            startPostEdit(findPostLoose(b.getAttribute("data-editpost")));
+          });
+        });
+        root.querySelectorAll("[data-canceleditpost]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            cancelPostEdit();
+          });
+        });
+        root.querySelectorAll("[data-saveeditpost]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            savePostEdit(b);
+          });
+        });
+        root.querySelectorAll("[data-editcomment]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var p = findPostLoose(b.getAttribute("data-post"));
+            if (!p) return;
+            var cid = b.getAttribute("data-editcomment"), c = null;
+            p.comments.forEach(function (x) { if (String(x.id) === cid) c = x; });
+            startCommentEdit(p, c);
+          });
+        });
+        root.querySelectorAll("[data-canceleditcomment]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            cancelCommentEdit();
+          });
+        });
+        root.querySelectorAll("[data-saveeditcomment]").forEach(function (b) {
+          b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            saveCommentEdit(b);
           });
         });
       }
@@ -2247,6 +2782,11 @@
           document.querySelectorAll("[data-sort]").forEach(function (x) { x.classList.toggle("on", x === b); });
           renderFeed();
         });
+      });
+      $("unansweredChip").addEventListener("click", function () {
+        state.unansweredOnly = !state.unansweredOnly;
+        $("unansweredChip").classList.toggle("on", state.unansweredOnly);
+        renderFeed();
       });
 
       /* ================= Under AI (chat del forum) ================= */
@@ -2949,6 +3489,7 @@
           return '<div class="blocked-row"><span><strong>' + esc(n) + '</strong></span><button class="btn sm" data-unblock="' + esc(n) + '">Sblocca</button></div>';
         }).join("");
         html += "</div>";
+        html += reportsSectionHtml();
         body.innerHTML = html;
 
         function paintAvatar() {
@@ -2979,6 +3520,47 @@
             toast("Utente sbloccato"); renderAccount(); renderAll();
           });
         });
+        /* Pulsanti della sezione Segnalazioni (solo admin: la sezione non
+           esiste per gli altri utenti, quindi questi binding non trovano
+           mai nulla per loro). */
+        body.querySelectorAll("[data-report-goto]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var r = findReport(b.getAttribute("data-rtype"), b.getAttribute("data-rtarget"), b.getAttribute("data-rreporter"));
+            if (!r) return;
+            /* Per un commento serve il post che lo contiene; per un post
+               basta l'id. openDetail riceve p.id (numero, come in posts),
+               quindi renderDetail/findPost (=== stretto) funziona. */
+            var p = r.target_type === "post" ? findPostLoose(r.target_id) : (findPostWithComment(r.target_id) || {}).post;
+            if (!p) { toast("Il contenuto segnalato non c'è più"); return; }
+            openDetail(p.id);
+          });
+        });
+        body.querySelectorAll("[data-report-delete]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var r = findReport(b.getAttribute("data-rtype"), b.getAttribute("data-rtarget"), b.getAttribute("data-rreporter"));
+            if (!r) return;
+            if (r.target_type === "post") {
+              var p = findPostLoose(r.target_id);
+              if (!p) { toast("Questo post non c'è più"); dismissReport(r); return; }
+              deletePost(p);
+              /* deletePost chiede confirm: se l'admin annulla, il post
+                 esiste ancora e la segnalazione NON va cancellata. */
+              if (!findPostLoose(r.target_id)) dismissReport(r, true);
+            } else {
+              var holder = findPostWithComment(r.target_id);
+              if (!holder) { toast("Questo commento non c'è più"); dismissReport(r); return; }
+              deleteComment(holder.post, holder.comment);
+              if (!findPostWithComment(r.target_id)) dismissReport(r, true);
+            }
+            renderAccount();
+          });
+        });
+        body.querySelectorAll("[data-report-ignore]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var r = findReport(b.getAttribute("data-rtype"), b.getAttribute("data-rtarget"), b.getAttribute("data-rreporter"));
+            dismissReport(r);
+          });
+        });
         $("profileForm").addEventListener("submit", function (e) {
           e.preventDefault();
           u.bio = $("bioInput").value.trim();
@@ -2998,7 +3580,14 @@
       renderHeader();
       renderAll();
       updateMsgBadge();
+      /* Deep link: si legge l'hash subito e si prova ad aprire il post con
+         la cache locale; se non c'è ancora (arriva dal database), resta in
+         attesa e lo apre la checkDeepLink() alla fine di loadFromCloud.
+         hashchange copre i link aperti mentre il sito è già caricato. */
+      pendingDeepLink = readPostHash();
+      checkDeepLink();
       loadFromCloud(true);
+      window.addEventListener("hashchange", function () { pendingDeepLink = readPostHash(); checkDeepLink(); });
       setInterval(function () { if (!document.hidden) loadFromCloud(false); }, 120000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) loadFromCloud(false); });
       /* Se la finestra passa da mobile a PC (o viceversa), la griglia categorie
