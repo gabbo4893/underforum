@@ -4,7 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0a0e27" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="UnderForum" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <title>UnderForum</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2965,6 +2971,15 @@
       setInterval(function () { if (!document.hidden) loadFromCloud(false); }, 120000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) loadFromCloud(false); });
     })();
+    </script>
+    <script>
+      /* Registrazione del service worker: rende il sito installabile
+         come app (PWA). Se il browser non lo supporta non succede nulla. */
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/sw.js").catch(function () {});
+        });
+      }
     </script>
   </body>
 </html>
