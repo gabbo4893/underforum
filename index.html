@@ -1770,11 +1770,16 @@
       /* Un contenuto è "in revisione" quando ha una segnalazione automatica
          di Under AI con motivo "Offensivo" ancora aperta: finché l'admin
          non decide, è NASCOSTO a tutti tranne che all'admin (che lo vede
-         con il badge "In revisione"). Quando l'admin lo conferma, la
-         segnalazione diventa "Approvato" e il contenuto torna visibile; la
-         scansione non lo ri-segnala più. Quando l'admin lo elimina, Under
-         AI manda un messaggio privato all'autore per avvisarlo. Le
-         segnalazioni manuali degli utenti NON nascondono mai nulla. */
+         con il badge "In revisione"). Quando l'admin lo conferma, la riga
+         diventa un promemoria di approvazione (reporter "Under AI", motivo
+         "Altro", nota "Approvato dall'admin..."): il contenuto torna
+         visibile e la scansione NON lo ri-segnala più, perché salta ogni
+         target che ha già una riga di Under AI. Si usa "Altro" e non un
+         nuovo motivo perché la tabella reports ha un vincolo che ammette
+         solo Offensivo/Spam/Contenuto inappropriato/Altro. Quando l'admin
+         lo elimina, Under AI manda un messaggio privato all'autore per
+         avvisarlo. Le segnalazioni manuali degli utenti NON nascondono
+         mai nulla. */
       var underAiReportReasons = {}; // "post|id" -> "Offensivo" | "Approvato"
       function isPendingReview(type, id) { return underAiReportReasons[type + "|" + String(id)] === "Offensivo"; }
       function hasUnderAiReport(type, id) { return !!underAiReportReasons[type + "|" + String(id)]; }
@@ -1847,9 +1852,10 @@
           loadReports().then(function () { if (state.view === "account") renderAccount(); });
           return html;
         }
-        /* Le segnalazioni "Approvato" sono già state controllate: il
-           contenuto è visibile e non si mostrano più qui. */
-        var shown = reports.filter(function (r) { return r.reason !== "Approvato"; });
+        /* I promemoria di approvazione (reporter "Under AI", motivo diverso
+           da "Offensivo") sono già stati controllati: il contenuto è
+           visibile e non si mostrano più qui. */
+        var shown = reports.filter(function (r) { return !(r.reporter === "Under AI" && r.reason !== "Offensivo"); });
         if (!shown.length) {
           html += '<p style="color:var(--muted);margin:0">Nessuna segnalazione. Quando un utente segnala un post o un commento, o Under AI rileva un contenuto offensivo, lo vedrai qui.</p>';
           return html + "</div>";
@@ -3787,15 +3793,16 @@
         });
         /* "Conferma e pubblica" (solo per le segnalazioni automatiche in
            revisione): il contenuto torna visibile. La riga non si
-           cancella ma diventa "Approvato": così la scansione non lo
-           ri-segnala e non ricade in revisione. */
+           cancella ma diventa un promemoria di approvazione (motivo
+           "Altro", ammesso dal vincolo della tabella): così la scansione
+           non lo ri-segnala e non ricade in revisione. */
         body.querySelectorAll("[data-report-approve]").forEach(function (b) {
           b.addEventListener("click", function () {
             var r = findReport(b.getAttribute("data-rtype"), b.getAttribute("data-rtarget"), b.getAttribute("data-rreporter"));
             if (!r) return;
-            if (sbClient) sbClient.from("reports").update({ reason: "Approvato", note: "Approvato dall'admin: il contenuto è visibile a tutti." }).eq("target_type", r.target_type).eq("target_id", String(r.target_id)).eq("reporter", r.reporter).then(function (res) { sbErr(res.error); });
-            r.reason = "Approvato";
-            underAiReportReasons[r.target_type + "|" + String(r.target_id)] = "Approvato";
+            if (sbClient) sbClient.from("reports").update({ reason: "Altro", note: "Approvato dall'admin: il contenuto è visibile a tutti." }).eq("target_type", r.target_type).eq("target_id", String(r.target_id)).eq("reporter", r.reporter).then(function (res) { sbErr(res.error); });
+            r.reason = "Altro";
+            underAiReportReasons[r.target_type + "|" + String(r.target_id)] = "Altro";
             toast("Contenuto approvato: ora è visibile a tutti");
             renderAccount(); renderAll();
           });
