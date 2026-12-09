@@ -2314,9 +2314,11 @@
       }
 
       function renderCategories() {
-        var cards = ['<button class="cat-card' + (state.category === "Tutte" ? " active" : "") + '" data-cat="Tutte"><span class="cat-ico">🌍</span><span class="cat-name">Tutte</span><span class="cat-count">' + posts.length + ' post</span></button>'];
+        /* I conteggi escludono i post in revisione per i non-admin, come le liste. */
+        var countable = posts.filter(function (p) { return isAdmin() || !isPendingReview("post", p.id); });
+        var cards = ['<button class="cat-card' + (state.category === "Tutte" ? " active" : "") + '" data-cat="Tutte"><span class="cat-ico">🌍</span><span class="cat-name">Tutte</span><span class="cat-count">' + countable.length + ' post</span></button>'];
         CATEGORIES.forEach(function (c) {
-          var n = posts.filter(function (p) { return p.category === c.name; }).length;
+          var n = countable.filter(function (p) { return p.category === c.name; }).length;
           cards.push('<button class="cat-card' + (state.category === c.name ? " active" : "") + '" data-cat="' + c.name + '" style="--cat:' + c.color + '"><span class="cat-ico" style="background:' + c.color + '22;border-color:' + c.color + '66">' + c.icon + '</span><span class="cat-name">' + c.name + '</span><span class="cat-count">' + n + ' post</span></button>');
         });
         /* Solo su schermi piccoli (max 760px, come il resto del layout mobile)
@@ -2475,6 +2477,11 @@
       function renderDetail() {
         var p = findPost(state.detailId);
         if (!p) return;
+        /* Se il post è finito in revisione mentre il dettaglio era già
+           aperto (es. aperto dal link diretto con la cache, prima che la
+           sincronizzazione caricasse le segnalazioni), il dettaglio si
+           chiude: il contenuto non deve restare leggibile. */
+        if (!isAdmin() && isPendingReview("post", p.id)) { state.detailId = null; closeModal("detailModal"); toast("Questo post è in revisione: l'admin lo sta controllando"); return; }
         $("detailTitle").textContent = p.title;
         var comments = p.comments.filter(function (c) { return !isBlockedAuthor(c) && (isAdmin() || !isPendingReview("comment", c.id)); });
         var sorted = comments.slice().sort(function (a, b) { return (b.solution ? 1 : 0) - (a.solution ? 1 : 0) || b.score - a.score; });
