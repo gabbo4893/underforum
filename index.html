@@ -564,6 +564,7 @@
           <li>✓ <strong>Segna come soluzione</strong> — l'autore del post segna la risposta migliore.</li>
           <li>⭐ <strong>Post in evidenza e più discussi</strong> — i post fissati e quelli con più commenti.</li>
           <li>✨ <strong>Under AI</strong> — chiedi una cosa e ti risponde citando i post del forum.</li>
+          <li>🛡️ <strong>Under AI filtra i contenuti offensivi</strong> — i post e i commenti offensivi non vengono mai usati da Under AI e vengono segnalati in automatico all'admin.</li>
           <li>🏷️ <strong>Filtri per categoria e tag</strong> — trova i post per argomento o per tag.</li>
           <li>🌙 <strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
           <li>📱 <strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
@@ -1562,6 +1563,9 @@
           }
           cloudReady = true;
           saveState();
+          /* Contenuti offensivi: Under AI li segnala in automatico
+             all'admin (reporter "Under AI") nella sezione Segnalazioni. */
+          autoReportOffensive();
           /* Se c'e' una modifica in corso (modulo inline aperto), NON
              re-renderizzo: il refresh distruggerebbe il modulo e il testo
              non ancora salvato. I dati sono comunque stati fusi sopra e il
@@ -1723,6 +1727,33 @@
         if (r.error) { sbErr(r.error); return; }
         reports = r.data || [];
         reportsLoaded = true;
+      }
+      /* Segnalazione automatica dei contenuti offensivi (reporter "Under AI").
+         Scansiona post e commenti e segnala quelli offensivi: l'upsert con
+         ignoreDuplicates (chiave target+reporter) evita doppioni anche se la
+         scansione gira su più dispositivi, e autoReportedKeys evita di
+         ripetere l'invio nella stessa sessione. L'admin li vede nella
+         sezione Segnalazioni come le segnalazioni manuali, con la nota che
+         sono stati rilevati in automatico. */
+      var autoReportedKeys = {};
+      function autoReportOffensive() {
+        if (!sbClient) return;
+        var targets = [];
+        posts.forEach(function (p) {
+          if (isOffensivePost(p)) targets.push({ type: "post", id: String(p.id) });
+          (p.comments || []).forEach(function (c) {
+            if (isOffensiveComment(c)) targets.push({ type: "comment", id: String(c.id) });
+          });
+        });
+        targets.forEach(function (t) {
+          var key = t.type + "|" + t.id;
+          if (autoReportedKeys[key]) return;
+          autoReportedKeys[key] = true;
+          sbClient.from("reports").upsert({
+            target_type: t.type, target_id: t.id, reporter: "Under AI",
+            reason: "Offensivo", note: "Rilevato automaticamente da Under AI: contiene parole offensive."
+          }, { onConflict: "target_type,target_id,reporter", ignoreDuplicates: true }).then(function (r) { sbErr(r.error); });
+        });
       }
       function findReport(type, targetId, reporter) {
         var found = null;
@@ -2467,6 +2498,7 @@
           p.comments.push(c);
           if (anon) rememberMyAnon("comment", c.id);
           cloudInsertComment(p, c);
+          autoReportOffensive();
           delete state.commentDrafts[p.id];
           state.commentPhotoData = null;
           replyToId = null; replyToNick = null;
@@ -2880,6 +2912,39 @@
       var underAiBusy = false;
       var UNDER_AI_MIN_SCORE = 10; // punteggio minimo di aiScore per un post
       var UNDER_AI_MAX_POSTS = 3;  // al massimo 3 post di contesto
+      /* ---------- Filtro contenuti offensivi (Under AI + segnalazione) ---------- */
+      /* Under AI non usa MAI post/commenti offensivi: non li cita e non li
+         suggerisce, nemmeno se parlano dell'argomento chiesto. In più, alla
+         fine di ogni sincronizzazione con il database (e subito dopo che un
+         post o un commento viene pubblicato), i contenuti offensivi vengono
+         segnalati in automatico all'admin (reporter "Under AI") nella
+         sezione Segnalazioni, così può decidere se eliminarli. I contenuti
+         restano visibili nel forum finché l'admin non li elimina, come per
+         le segnalazioni manuali. Il controllo è su parola intera (così
+         "cazzo" non scatta dentro altre parole), tranne che per i nickname,
+         dove basta che la parola sia contenuta (es. "Diocanebastardo"). */
+      var OFFENSIVE_WORDS = ["bastarda", "bastardo", "cazzi", "cazzo", "checca", "cogliona", "coglione", "coglioni", "cretino", "deficiente", "fanculo", "fottiti", "frocio", "idiota", "imbecille", "merda", "minchia", "negro", "porca", "porco", "puttana", "stronza", "stronzo", "terrone", "troia", "vaffanculo"];
+      function isOffensiveText(s) {
+        if (!s) return false;
+        var t = " " + String(s).toLowerCase().replace(/[^a-zàèéìòù0-9]+/g, " ") + " ";
+        return OFFENSIVE_WORDS.some(function (w) { return t.indexOf(" " + w + " ") !== -1; });
+      }
+      function isOffensiveNick(nick) {
+        if (!nick) return false;
+        var t = String(nick).toLowerCase();
+        return OFFENSIVE_WORDS.some(function (w) { return t.indexOf(w) !== -1; });
+      }
+      function isOffensivePost(p) {
+        if (!p) return false;
+        if (isOffensiveNick(p.author)) return true;
+        if (isOffensiveText(p.title) || isOffensiveText(p.body)) return true;
+        return (p.tags || []).some(function (t) { return isOffensiveText(t); });
+      }
+      function isOffensiveComment(c) {
+        if (!c) return false;
+        if (isOffensiveNick(c.author)) return true;
+        return isOffensiveText(c.text);
+      }
       function truncateUnderAi(s, n) {
         s = String(s == null ? "" : s);
         return s.length > n ? s.slice(0, n - 1) + "…" : s;
@@ -2975,7 +3040,7 @@
       }
       function underAiPayload(r, reason, relatedCommentId) {
         var p = r.p;
-        var comments = (p.comments || []).filter(function (c) { return !isBlockedAuthor(c); });
+        var comments = (p.comments || []).filter(function (c) { return !isBlockedAuthor(c) && !isOffensiveComment(c); });
         // Il commento correlato va sempre nel payload (anche se non è tra
         // i primi per voti/Soluzione), perché è lui la fonte del suggerimento.
         var ordered = comments.slice()
@@ -3020,7 +3085,7 @@
         });
         var titleTagTokens = tokenizeSearch(p.title).concat(tokenizeSearch((p.tags || []).join(" ")));
         var bodyTokens = tokenizeSearch(p.body);
-        var comments = (p.comments || []).filter(function (c) { return !isBlockedAuthor(c); });
+        var comments = (p.comments || []).filter(function (c) { return !isBlockedAuthor(c) && !isOffensiveComment(c); });
         function matchIn(term, list) {
           return list.some(function (t) { return wordsMatchSearch(term, t) >= 0.9; });
         }
@@ -3059,6 +3124,7 @@
         var minScore = isShort ? UNDER_AI_MIN_SCORE_SHORT : UNDER_AI_MIN_SCORE;
         var kept = scored.filter(function (r) {
           if (isBlockedAuthor(r.p)) return false;
+          if (isOffensivePost(r.p)) return false;
           if (r.s < minScore) return false;
           var m = underAiExactMatches(question, r.p);
           // Esatto: parola (o sinonimo stretto) in titolo/tag, oppure
@@ -3084,6 +3150,7 @@
         var related = scored.filter(function (r) {
           if (exactIds[String(r.p.id)]) return false;
           if (isBlockedAuthor(r.p)) return false;
+          if (isOffensivePost(r.p)) return false;
           if (r.s < UNDER_AI_RELATED_MIN_SCORE) return false;
           return !!underAiRelatedLink(question, r.p);
         }).slice(0, UNDER_AI_MAX_RELATED).map(function (r) {
@@ -3126,7 +3193,7 @@
       function openUnderAi() {
         closeDrawer();
         if (!$("underAiMessages").children.length) {
-          underAiAddMsg("ai", "Ciao! Sono Under AI. Chiedimi qualcosa e cerco la risposta tra i post e i commenti di UnderForum, citandoti le fonti. Se nel forum non c'è niente su quell'argomento, te lo dico.");
+          underAiAddMsg("ai", "Ciao! Sono Under AI. Chiedimi qualcosa e cerco la risposta tra i post e i commenti di UnderForum, citandoti le fonti. Se nel forum non c'è niente su quell'argomento, te lo dico. I contenuti offensivi non li uso mai e li segnalo all'admin.");
         }
         openModal("underAiModal");
         setTimeout(function () { $("underAiInput").focus(); }, 50);
@@ -3316,6 +3383,7 @@
         if (anon) rememberMyAnon("post", p.id);
         saveState();
         cloudInsertPost(p);
+        autoReportOffensive();
         state.photoData = null;
         e.target.reset(); $("pollFields").style.display = "none"; showPostPhotoPreview(null); var ppPrev = $("postPhotoPreview"); if (ppPrev) { ppPrev.classList.remove("show"); ppPrev.removeAttribute("src"); }
         $("postTitle").classList.remove("invalid"); $("postBody").classList.remove("invalid"); refreshPostSubmitState(false);

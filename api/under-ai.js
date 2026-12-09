@@ -49,6 +49,34 @@ function forumContextText(contextPosts) {
 
 const NOT_FOUND_ANSWER = "Nel forum non ho trovato niente su questo argomento. Apri un nuovo post nel forum per chiedere alla comunità.";
 
+// Filtro contenuti offensivi: Under AI non usa mai post/commenti che
+// contengono una di queste parole (titolo, corpo, tag, testo del
+// commento o nickname dell'autore). Stessa lista del frontend: se un
+// contenuto offensivo arrivasse qui (client vecchio o richiesta
+// diretta), viene scartato lo stesso. La segnalazione all'admin la fa
+// il frontend (reporter "Under AI").
+const OFFENSIVE_WORDS = ["bastarda", "bastardo", "cazzi", "cazzo", "checca", "cogliona", "coglione", "coglioni", "cretino", "deficiente", "fanculo", "fottiti", "frocio", "idiota", "imbecille", "merda", "minchia", "negro", "porca", "porco", "puttana", "stronza", "stronzo", "terrone", "troia", "vaffanculo"];
+function isOffensiveText(s) {
+  if (!s) return false;
+  const t = " " + String(s).toLowerCase().replace(/[^a-zàèéìòù0-9]+/g, " ") + " ";
+  return OFFENSIVE_WORDS.some((w) => t.indexOf(" " + w + " ") !== -1);
+}
+function isOffensiveNick(nick) {
+  if (!nick) return false;
+  const t = String(nick).toLowerCase();
+  return OFFENSIVE_WORDS.some((w) => t.indexOf(w) !== -1);
+}
+// Restituisce null se il post è offensivo, altrimenti il post con i
+// commenti offensivi tolti (così non vengono mai citati).
+function stripOffensive(p) {
+  if (!p || typeof p !== "object") return null;
+  if (isOffensiveNick(p.author) || isOffensiveText(p.title) || isOffensiveText(p.body)) return null;
+  if (Array.isArray(p.tags) && p.tags.some((t) => isOffensiveText(t))) return null;
+  const comments = (Array.isArray(p.comments) ? p.comments : []).filter((c) =>
+    !isOffensiveNick(c.author) && !isOffensiveText(c.text));
+  return Object.assign({}, p, { comments });
+}
+
 // Il frontend manda già solo i post pertinenti (max 3, con punteggio).
 // Difesa in più per client vecchi o richieste dirette: scarta i post con
 // punteggio troppo basso e taglia comunque a 3. Se non resta niente,
@@ -57,8 +85,8 @@ const NOT_FOUND_ANSWER = "Nel forum non ho trovato niente su questo argomento. A
 // tra 5 e 10, selezionati dal frontend con sinonimo + categoria.
 function filterContextPosts(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((p) => {
-    if (!p || typeof p !== "object") return false;
+  return raw.map(stripOffensive).filter((p) => {
+    if (!p) return false;
     if (typeof p.score === "number" && p.score < 5) return false;
     return true;
   }).slice(0, 3);
@@ -74,8 +102,8 @@ function usedIds(contextPosts) {
 // (relatedCommentId). Difesa per client vecchi o richieste dirette.
 function filterRelatedPosts(raw) {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((p) => {
-    if (!p || typeof p !== "object" || !p.title) return false;
+  return raw.map(stripOffensive).filter((p) => {
+    if (!p || !p.title) return false;
     if (typeof p.score === "number" && p.score < 3) return false;
     if (!p.reason || typeof p.reason !== "string") return false;
     return true;
