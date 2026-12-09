@@ -143,6 +143,9 @@
       .drawer-features ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .55rem; }
       .drawer-features li { font-size: .88rem; line-height: 1.35; color: var(--muted); }
       .drawer-features li strong { color: var(--text); font-weight: 800; }
+      .drawer-features .features-toggle { display: block; width: 100%; background: none; border: none; padding: 0; margin: 0 0 .6rem; font-size: .78rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); cursor: pointer; text-align: left; }
+      .drawer-features.collapsed ul { display: none; }
+      .drawer-features.collapsed .features-toggle { margin-bottom: 0; }
       /* ---------- Menu fisso a sinistra su PC ---------- */
       @media (min-width: 761px) {
         body { padding-left: 320px; }
@@ -533,8 +536,8 @@
           Prova la nostra AI
         </button>
       </nav>
-      <div class="drawer-features">
-        <h3>Funzioni del forum</h3>
+      <div class="drawer-features collapsed" id="drawerFeatures">
+        <button class="features-toggle" id="featuresToggle" type="button" aria-expanded="false">▸ Funzioni del forum</button>
         <ul>
           <li>👤 <strong>Registrazione e accesso</strong> — crea un account con nickname, email e password per pubblicare.</li>
           <li>👻 <strong>Post anonimi</strong> — pubblica senza mostrare il tuo nickname.</li>
@@ -546,7 +549,7 @@
           <li>✉️ <strong>Messaggi privati</strong> — scrivi in privato agli altri utenti del forum.</li>
           <li>🚫 <strong>Bloccare utenti</strong> — nascondi i contenuti di chi non vuoi più vedere.</li>
           <li>🗑️ <strong>Elimina i tuoi contenuti</strong> — cancella i tuoi post e commenti (l'admin può eliminare quelli di tutti).</li>
-          <li>✏️ <strong>Modifica post e commenti</strong> — correggi titolo e testo dei tuoi contenuti.</li>
+          <li>✏️ <strong>Modifica post e commenti</strong> — solo l'autore può correggere titolo e testo dei propri contenuti.</li>
           <li>🚩 <strong>Segnala contenuti offensivi</strong> — segnala un post o un commento all'admin del forum.</li>
           <li>💬 <strong>Rispondi a un commento</strong> — la risposta sta sotto il commento a cui rispondi.</li>
           <li>🔗 <strong>Copia link diretto</strong> — condividi il link a un post preciso.</li>
@@ -1051,6 +1054,7 @@
         aiQuery: "",
         userSearch: "",   // ricerca utente per nickname in Classifica
         catsExpanded: false, // griglia categorie in Home: false = solo le prime 2, true = tutte
+        featuresExpanded: false, // sezione "Funzioni del forum" nel drawer: false = chiusa, true = aperta (non persistente, come catsExpanded)
         sort: "recenti",
         unansweredOnly: false, // filtro "Senza risposta": true = solo post con zero commenti (non persistente, come catsExpanded)
         saved: {},             // id post -> true
@@ -1786,7 +1790,7 @@
         return box;
       }
       function startPostEdit(p) {
-        if (!p || (!isMyPost(p) && !isAdmin())) return;
+        if (!p || !isMyPost(p)) return; /* modificare: solo l'autore, mai l'admin sugli altri */
         editingPostId = String(p.id);
         editingCommentId = null;
         if (typeof replyToId !== "undefined") { replyToId = null; replyToNick = null; }
@@ -1816,7 +1820,7 @@
         toast("Post modificato");
       }
       function startCommentEdit(p, c) {
-        if (!p || !c || (!isMyComment(c) && !isAdmin())) return;
+        if (!p || !c || !isMyComment(c)) return; /* modificare: solo l'autore, mai l'admin sugli altri */
         editingCommentId = String(c.id);
         editingPostId = null;
         if (typeof replyToId !== "undefined") { replyToId = null; replyToNick = null; }
@@ -1953,6 +1957,16 @@
       function closeDrawer() { $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); }
       $("menuBtn").addEventListener("click", openDrawer);
       $("drawerClose").addEventListener("click", closeDrawer);
+      /* Sezione "Funzioni del forum": si apre/chiude come le altre sezioni
+         a scomparsa (es. le categorie in Home). Chiusa di default. */
+      function renderFeaturesToggle() {
+        var sec = $("drawerFeatures"), btn = $("featuresToggle");
+        if (!sec || !btn) return;
+        sec.classList.toggle("collapsed", !state.featuresExpanded);
+        btn.textContent = (state.featuresExpanded ? "▾ " : "▸ ") + "Funzioni del forum";
+        btn.setAttribute("aria-expanded", state.featuresExpanded ? "true" : "false");
+      }
+      $("featuresToggle").addEventListener("click", function () { state.featuresExpanded = !state.featuresExpanded; renderFeaturesToggle(); });
       $("scrim").addEventListener("click", closeDrawer);
       function go(view) {
         state.view = view;
@@ -2156,7 +2170,7 @@
           '<button class="vote-btn down' + (p.myVote === -1 ? " on" : "") + '" data-vote="-1" data-post="' + p.id + '" aria-label="Voto negativo">▼</button></span>' +
           '<button class="act-btn" data-open="' + p.id + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>' + pluralCommenti(p.comments.length) + '</button>' +
           '<button class="act-btn' + (saved ? " saved" : "") + '" data-save="' + p.id + '" aria-pressed="' + saved + '"><svg viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>' + (saved ? "Salvato" : "Salva") + '</button>' +
-          moreMenuHtml(blockBtnHtml(p), (isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '', '<button class="act-btn" data-copylink="' + p.id + '" aria-label="Copia il link a questo post">🔗 Copia link</button>' + ((isMyPost(p) || isAdmin()) ? '<button class="act-btn" data-editpost="' + p.id + '" aria-label="Modifica questo post">✏️ Modifica</button>' : '') + reportBtnHtml(p, "post")) +
+          moreMenuHtml(blockBtnHtml(p), (isMyPost(p) || isAdmin()) ? '<button class="act-btn danger" data-delpost="' + p.id + '" aria-label="Elimina questo post">🗑️ Elimina</button>' : '', '<button class="act-btn" data-copylink="' + p.id + '" aria-label="Copia il link a questo post">🔗 Copia link</button>' + (isMyPost(p) ? '<button class="act-btn" data-editpost="' + p.id + '" aria-label="Modifica questo post">✏️ Modifica</button>' : '') + reportBtnHtml(p, "post")) +
           '</div>';
         html += reactionsHtml(p, "post", p.id);
         return html + "</article>";
@@ -2326,7 +2340,7 @@
           '<button class="vote-btn down' + (c.myVote === -1 ? " on" : "") + '" data-cvote="-1" data-post="' + p.id + '" data-comment="' + c.id + '" aria-label="Voto negativo al commento">▼</button></span>' +
           (state.user ? '<button class="act-btn" data-reply="' + c.id + '" data-post="' + p.id + '">💬 Rispondi</button>' : '') +
           (!c.solution && !isReply && state.user && p.author === state.user.nickname && !p.anon ? '<button class="act-btn" data-solution="' + c.id + '" data-post="' + p.id + '">✓ Segna come soluzione</button>' : '') +
-          moreMenuHtml(blockBtnHtml(c), (isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '', ((isMyComment(c) || isAdmin()) ? '<button class="act-btn" data-editcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Modifica questo commento">✏️ Modifica</button>' : '') + reportBtnHtml(c, "comment")) +
+          moreMenuHtml(blockBtnHtml(c), (isMyComment(c) || isAdmin()) ? '<button class="act-btn danger" data-delcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Elimina questo commento">🗑️ Elimina</button>' : '', (isMyComment(c) ? '<button class="act-btn" data-editcomment="' + c.id + '" data-post="' + p.id + '" aria-label="Modifica questo commento">✏️ Modifica</button>' : '') + reportBtnHtml(c, "comment")) +
           '</div>';
         html += reactionsHtml(c, "comment", p.id);
         return html + "</div>";
