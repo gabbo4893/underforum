@@ -1368,11 +1368,19 @@
             var allMs = (msA.data || []).concat(msB.data || []);
             if (allMs.length) {
               allMs.sort(function (x, y) { return String(x.created_at || "") < String(y.created_at || "") ? -1 : 1; });
+              /* Messaggi gia' letti in locale: se l'update di is_read e'
+                 ancora in viaggio quando ricarico dal db, non li segno
+                 di nuovo da leggere. */
+              var readKeys = {};
+              Object.keys(state.conversations).forEach(function (k) {
+                (state.conversations[k] || []).forEach(function (mm) { if (mm.read) readKeys[k + "|" + mm.from + "|" + mm.text] = true; });
+              });
               var conv = {};
               allMs.forEach(function (m) {
                 var other = m.sender === nick ? m.recipient : m.sender;
                 if (!conv[other]) conv[other] = [];
-                conv[other].push({ from: m.sender === nick ? "me" : m.sender, text: m.text, when: whenFromRow(m), read: m.sender === nick ? true : !!m.is_read });
+                var fromWho = m.sender === nick ? "me" : m.sender;
+                conv[other].push({ from: fromWho, text: m.text, when: whenFromRow(m), read: m.sender === nick ? true : (!!m.is_read || !!readKeys[other + "|" + fromWho + "|" + m.text]) });
               });
               state.conversations = conv;
             }
@@ -1397,6 +1405,7 @@
           saveState();
           renderAll();
           if ($("detailModal").classList.contains("open")) renderDetail();
+          if ($("profileModal").classList.contains("open") && state.profileNick) openProfile(state.profileNick);
           if (state.view === "salvati") renderSaved();
           if (state.view === "classifica") renderLeaderboard();
           if (state.view === "messaggi") renderMessages();
@@ -1959,6 +1968,10 @@
         saveState();
         renderAll();
         if ($("detailModal").classList.contains("open")) renderDetail();
+        /* Senza questo il profilo restava con il vecchio HTML: votare un
+           sondaggio dal profilo (es. aperto dalla chat) non aggiornava
+           mai i conteggi a schermo, anche se il voto era registrato. */
+        if ($("profileModal").classList.contains("open") && state.profileNick) openProfile(state.profileNick);
         if (state.view === "salvati") renderSaved();
         if (state.view === "classifica") renderLeaderboard();
         if (state.view === "messaggi") renderMessages();
@@ -2687,6 +2700,7 @@
       }
       function openProfile(nick) {
         if (!nick) return;
+        state.profileNick = nick;
         var a = avatarFor(nick);
         var st = profileStatsFor(nick);
         var isMe = state.user && state.user.nickname === nick;
@@ -2795,7 +2809,10 @@
         var changed = false;
         (state.conversations[nick] || []).forEach(function (m) { if (m.from !== "me" && !m.read) { m.read = true; changed = true; } });
         if (changed) saveState();
-        if (changed && sbClient && state.user) sbClient.from("messages").update({ is_read: true }).eq("recipient", state.user.nickname).eq("sender", nick).eq("is_read", false);
+        /* Senza .then() la query Supabase non parte proprio (il builder
+           esegue solo quando viene atteso): prima i letti restavano
+           is_read=false nel database e a ogni ricarica il badge tornava. */
+        if (changed && sbClient && state.user) sbClient.from("messages").update({ is_read: true }).eq("recipient", state.user.nickname).eq("sender", nick).eq("is_read", false).then(function (r) { sbErr(r.error); });
         updateMsgBadge();
       }
       function renderMessages() {
