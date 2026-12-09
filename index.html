@@ -204,7 +204,8 @@
       [data-theme="light"] .ai-note strong { color: var(--accent); }
 
       /* ---------- Categories ---------- */
-      .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin-bottom: 1.6rem; }
+      .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; margin-bottom: .6rem; }
+      .cats-toggle { width: 100%; justify-content: center; margin-bottom: 1.6rem; }
       .cat-card {
         display: flex; flex-direction: column; align-items: flex-start; gap: .15rem; text-align: left;
         background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: .8rem .9rem; min-height: 4.6rem;
@@ -528,6 +529,7 @@
           <p>12 sezioni, una per ogni argomento</p>
         </div>
         <div class="cat-grid" id="catGrid"></div>
+        <button type="button" class="btn cats-toggle" id="catsToggle"></button>
 
         <div class="active-filter" id="activeFilter"></div>
 
@@ -950,6 +952,7 @@
         query: "",
         aiQuery: "",
         userSearch: "",   // ricerca utente per nickname in Classifica
+        catsExpanded: false, // griglia categorie in Home: false = solo le prime 2, true = tutte
         sort: "recenti",
         saved: {},             // id post -> true
         blocked: [],           // nickname bloccati
@@ -1802,12 +1805,26 @@
       }
 
       function renderCategories() {
-        var html = '<button class="cat-card' + (state.category === "Tutte" ? " active" : "") + '" data-cat="Tutte"><span class="cat-ico">🌍</span><span class="cat-name">Tutte</span><span class="cat-count">' + posts.length + ' post</span></button>';
+        var cards = ['<button class="cat-card' + (state.category === "Tutte" ? " active" : "") + '" data-cat="Tutte"><span class="cat-ico">🌍</span><span class="cat-name">Tutte</span><span class="cat-count">' + posts.length + ' post</span></button>'];
         CATEGORIES.forEach(function (c) {
           var n = posts.filter(function (p) { return p.category === c.name; }).length;
-          html += '<button class="cat-card' + (state.category === c.name ? " active" : "") + '" data-cat="' + c.name + '" style="--cat:' + c.color + '"><span class="cat-ico" style="background:' + c.color + '22;border-color:' + c.color + '66">' + c.icon + '</span><span class="cat-name">' + c.name + '</span><span class="cat-count">' + n + ' post</span></button>';
+          cards.push('<button class="cat-card' + (state.category === c.name ? " active" : "") + '" data-cat="' + c.name + '" style="--cat:' + c.color + '"><span class="cat-ico" style="background:' + c.color + '22;border-color:' + c.color + '66">' + c.icon + '</span><span class="cat-name">' + c.name + '</span><span class="cat-count">' + n + ' post</span></button>');
         });
-        $("catGrid").innerHTML = html;
+        /* Chiuso: solo le prime 2 (Tutte + Casa); se il filtro attivo è un'altra
+           categoria, resta visibile anche quella così si vede cosa si sta guardando. */
+        var shown = cards;
+        if (!state.catsExpanded) {
+          shown = cards.slice(0, 2);
+          var activeIdx = -1;
+          for (var i = 0; i < cards.length; i++) {
+            if (cards[i].indexOf('data-cat="' + state.category + '"') !== -1) { activeIdx = i; break; }
+          }
+          if (activeIdx > 1) shown.push(cards[activeIdx]);
+        }
+        $("catGrid").innerHTML = shown.join("");
+        var toggle = $("catsToggle");
+        toggle.textContent = state.catsExpanded ? "▴ Nascondi categorie" : "▾ Mostra tutte le categorie";
+        toggle.onclick = function () { state.catsExpanded = !state.catsExpanded; saveState(); renderCategories(); };
         document.querySelectorAll("[data-cat]").forEach(function (b) {
           b.addEventListener("click", function () {
             state.category = b.getAttribute("data-cat"); state.aiQuery = "";
