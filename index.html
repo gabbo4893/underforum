@@ -840,11 +840,11 @@
       function C(id, author, text, score, when, opts) {
         opts = opts || {};
         return { id: id, author: author, anon: !!opts.anon, text: text, score: score, myVote: 0,
-          when: when, solution: !!opts.solution, reactions: opts.reactions || {}, myReactions: {}, photo: opts.photo || null };
+          when: when, solution: !!opts.solution, reactions: opts.reactions || {}, myReactions: {}, photo: opts.photo || null, createdAt: opts.createdAt || null };
       }
       function P(id, o) {
         return { id: id, title: o.title, body: o.body, category: o.category, author: o.author || null,
-          anon: !!o.anon, tags: o.tags || [], score: o.score || 0, myVote: 0, when: o.when || "oggi",
+          anon: !!o.anon, tags: o.tags || [], score: o.score || 0, myVote: 0, when: o.when || "oggi", createdAt: o.createdAt || null,
           pinned: !!o.pinned, photo: o.photo || null, poll: o.poll || null,
           reactions: o.reactions || {}, myReactions: {}, comments: o.comments || [] };
       }
@@ -1019,10 +1019,11 @@
         if (d.theme === "light" || d.theme === "dark") document.documentElement.setAttribute("data-theme", d.theme);
         Object.keys(state.conversations).forEach(function (k) {
           if (!Array.isArray(state.conversations[k])) state.conversations[k] = [];
-          state.conversations[k].forEach(function (m) { if (typeof m.read !== "boolean") m.read = (m.from === "me"); });
+          state.conversations[k].forEach(function (m) { if (typeof m.read !== "boolean") m.read = (m.from === "me"); if (m.when === "adesso") m.when = ""; });
         });
         posts.forEach(function (pp) {
           [pp].concat(pp.comments || []).forEach(function (it) {
+            if (it.when === "adesso") it.when = it.createdAt ? formatDateTime(it.createdAt) : "";
             if (it.reactions) Object.keys(it.reactions).forEach(function (k) { if (EMOJIS.indexOf(k) === -1) delete it.reactions[k]; });
             if (!it.myReactions) it.myReactions = {};
           });
@@ -1121,14 +1122,14 @@
       function rowToPost(r) {
         return P(isNaN(Number(r.id)) ? r.id : Number(r.id), {
           title: r.title, body: r.body, category: r.category, author: r.author, anon: !!r.anon,
-          tags: r.tags || [], score: r.score || 0, when: whenFromRow(r), pinned: !!r.pinned,
+          tags: r.tags || [], score: r.score || 0, when: whenFromRow(r), createdAt: r.created_at || null, pinned: !!r.pinned,
           photo: r.photo || null,
           poll: r.poll ? { q: r.poll.q, options: (r.poll.options || []).map(function (o) { return { t: o.t, v: o.v }; }), myVote: -1 } : null,
           reactions: r.reactions || {}, comments: []
         });
       }
       function commentToRow(c, postId) { return { id: String(c.id), post_id: String(postId), author: c.author, anon: !!c.anon, text: c.text, score: c.score || 0, solution: !!c.solution, photo: c.photo || null, reactions: c.reactions || {}, when_text: c.when || nowText() }; }
-      function rowToComment(r) { return C(isNaN(Number(r.id)) ? r.id : Number(r.id), r.author, r.text, r.score || 0, whenFromRow(r), { anon: !!r.anon, solution: !!r.solution, reactions: r.reactions || {}, photo: r.photo || null }); }
+      function rowToComment(r) { return C(isNaN(Number(r.id)) ? r.id : Number(r.id), r.author, r.text, r.score || 0, whenFromRow(r), { anon: !!r.anon, solution: !!r.solution, reactions: r.reactions || {}, photo: r.photo || null, createdAt: r.created_at || null }); }
 
       /* ---------- Scritture su Supabase (fire-and-forget, non bloccano il sito) ---------- */
       function cloudUpsertProfile(u) {
