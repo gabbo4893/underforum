@@ -83,7 +83,7 @@
       /* ---------- Header ---------- */
       .topbar {
         position: sticky; top: 0; z-index: 60;
-        padding-top: env(safe-area-inset-top, 0px);
+        padding-top: calc(env(safe-area-inset-top, 0px) + 10px);
         background: color-mix(in srgb, var(--bg) 88%, transparent);
         backdrop-filter: blur(14px);
         border-bottom: 1px solid var(--border);
