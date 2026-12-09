@@ -1810,10 +1810,13 @@
           var n = posts.filter(function (p) { return p.category === c.name; }).length;
           cards.push('<button class="cat-card' + (state.category === c.name ? " active" : "") + '" data-cat="' + c.name + '" style="--cat:' + c.color + '"><span class="cat-ico" style="background:' + c.color + '22;border-color:' + c.color + '66">' + c.icon + '</span><span class="cat-name">' + c.name + '</span><span class="cat-count">' + n + ' post</span></button>');
         });
-        /* Chiuso: solo le prime 2 (Tutte + Casa); se il filtro attivo è un'altra
-           categoria, resta visibile anche quella così si vede cosa si sta guardando. */
+        /* Solo su schermi piccoli (max 760px, come il resto del layout mobile)
+           la griglia parte chiusa: prime 2 (Tutte + Casa) + la categoria attiva
+           se è un'altra, così si vede cosa si sta guardando. Su PC resta tutto
+           visibile come prima e il pulsante sparisce. */
+        var isDesktop = window.matchMedia("(min-width: 761px)").matches;
         var shown = cards;
-        if (!state.catsExpanded) {
+        if (!isDesktop && !state.catsExpanded) {
           shown = cards.slice(0, 2);
           var activeIdx = -1;
           for (var i = 0; i < cards.length; i++) {
@@ -1823,6 +1826,7 @@
         }
         $("catGrid").innerHTML = shown.join("");
         var toggle = $("catsToggle");
+        toggle.style.display = isDesktop ? "none" : "";
         toggle.textContent = state.catsExpanded ? "▴ Nascondi categorie" : "▾ Mostra tutte le categorie";
         toggle.onclick = function () { state.catsExpanded = !state.catsExpanded; saveState(); renderCategories(); };
         document.querySelectorAll("[data-cat]").forEach(function (b) {
@@ -2989,6 +2993,9 @@
       loadFromCloud(true);
       setInterval(function () { if (!document.hidden) loadFromCloud(false); }, 120000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) loadFromCloud(false); });
+      /* Se la finestra passa da mobile a PC (o viceversa), la griglia categorie
+         si adatta: su PC tutte visibili, su mobile solo le prime 2 + pulsante. */
+      window.matchMedia("(min-width: 761px)").addEventListener("change", function () { renderCategories(); });
     })();
     </script>
     <script>
