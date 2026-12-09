@@ -8,7 +8,7 @@
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#0a0e27" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="UnderForum" />
     <link rel="apple-touch-icon" href="/icons/icon-180.PNG" />
     <title>UnderForum</title>
@@ -83,6 +83,7 @@
       /* ---------- Header ---------- */
       .topbar {
         position: sticky; top: 0; z-index: 60;
+        padding-top: env(safe-area-inset-top, 0px);
         background: color-mix(in srgb, var(--bg) 88%, transparent);
         backdrop-filter: blur(14px);
         border-bottom: 1px solid var(--border);
