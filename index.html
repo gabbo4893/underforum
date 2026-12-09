@@ -518,6 +518,10 @@
           Salvati
           <span class="nav-badge" id="savedBadge" style="display:none">0</span>
         </button>
+        <button class="nav-item" data-nav="miei">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          I miei post
+        </button>
         <button class="nav-item" data-nav="messaggi">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
           Messaggi
@@ -546,6 +550,7 @@
           <li>👍 <strong>Voti su e giù</strong> — vota post e commenti: i migliori salgono.</li>
           <li>😀 <strong>Reazioni emoji</strong> — reagisci con un'emoji a post e commenti.</li>
           <li>🔖 <strong>Salvataggi</strong> — salva i post con il segnalibro e ritrovali in Salvati.</li>
+          <li>📝 <strong>I miei post</strong> — tutti i post che hai pubblicato, anche quelli anonimi, in un unico posto.</li>
           <li>✉️ <strong>Messaggi privati</strong> — scrivi in privato agli altri utenti del forum.</li>
           <li>🚫 <strong>Bloccare utenti</strong> — nascondi i contenuti di chi non vuoi più vedere.</li>
           <li>🗑️ <strong>Elimina i tuoi contenuti</strong> — cancella i tuoi post e commenti (l'admin può eliminare quelli di tutti).</li>
@@ -623,6 +628,13 @@
         <h1 class="page-title">Post salvati</h1>
         <p class="page-sub">I post che hai messo da parte con il segnalibro, pronti da rileggere quando vuoi.</p>
         <div class="post-list" id="savedList"></div>
+      </section>
+
+      <!-- ================= I MIEI POST ================= -->
+      <section class="view" id="view-miei">
+        <h1 class="page-title">I miei post</h1>
+        <p class="page-sub">I post che hai pubblicato, compresi quelli anonimi: li ritrovi tutti qui, i più recenti in alto.</p>
+        <div class="post-list" id="mineList"></div>
       </section>
 
       <!-- ================= MESSAGGI ================= -->
@@ -1559,6 +1571,7 @@
             if ($("detailModal").classList.contains("open")) renderDetail();
             if ($("profileModal").classList.contains("open") && state.profileNick) openProfile(state.profileNick);
             if (state.view === "salvati") renderSaved();
+            if (state.view === "miei") renderMine();
             if (state.view === "classifica") renderLeaderboard();
             if (state.view === "messaggi") renderMessages();
             if (state.view === "account") renderAccount();
@@ -1882,6 +1895,7 @@
         renderHeader(); renderAll();
         if (state.view === "account") renderAccount();
         if (state.view === "salvati") renderSaved();
+        if (state.view === "miei") renderMine();
         toast("Sei uscito. A presto!");
       }
 
@@ -1970,7 +1984,7 @@
       $("scrim").addEventListener("click", closeDrawer);
       function go(view) {
         state.view = view;
-        ["home", "chisiamo", "salvati", "account", "messaggi", "classifica"].forEach(function (v) {
+        ["home", "chisiamo", "salvati", "miei", "account", "messaggi", "classifica"].forEach(function (v) {
           $("view-" + v).classList.toggle("active", v === view);
         });
         document.querySelectorAll("[data-nav]").forEach(function (b) {
@@ -1979,6 +1993,7 @@
         closeDrawer();
         window.scrollTo({ top: 0 });
         if (view === "salvati") renderSaved();
+        if (view === "miei") renderMine();
         if (view === "account") renderAccount();
         if (view === "messaggi") renderMessages();
         if (view === "classifica") renderLeaderboard();
@@ -2293,6 +2308,22 @@
         $("savedList").innerHTML = list.map(function (p) { return postCardHtml(p); }).join("");
         bindPostEvents($("savedList"));
       }
+      /* I miei post: solo i contenuti dell'utente loggato (isMyPost copre
+         anche gli anonimi creati su questo dispositivo, via myAnon). */
+      function renderMine() {
+        if (!state.user) {
+          $("mineList").innerHTML = '<div class="empty-box"><strong>Accedi per vedere i tuoi post</strong>Registrati o accedi e i post che pubblichi appariranno qui.<br /><br /><button class="btn primary" id="mineLoginBtn">Accedi o registrati</button></div>';
+          var lb = $("mineLoginBtn"); if (lb) lb.addEventListener("click", function () { openModal("authModal"); });
+          return;
+        }
+        var list = posts.filter(function (p) { return isMyPost(p) && !isBlockedAuthor(p); }).reverse();
+        if (!list.length) {
+          $("mineList").innerHTML = '<div class="empty-box"><strong>Non hai ancora pubblicato nessun post</strong>Scrivi il tuo primo post dalla Home e lo ritroverai qui.</div>';
+          return;
+        }
+        $("mineList").innerHTML = list.map(function (p) { return postCardHtml(p); }).join("");
+        bindPostEvents($("mineList"));
+      }
       function renderMembers() {
         $("memberList").innerHTML = MEMBERS.map(function (m, i) {
           var av = avatarFor(m.name);
@@ -2520,6 +2551,7 @@
            mai i conteggi a schermo, anche se il voto era registrato. */
         if ($("profileModal").classList.contains("open") && state.profileNick) openProfile(state.profileNick);
         if (state.view === "salvati") renderSaved();
+        if (state.view === "miei") renderMine();
         if (state.view === "classifica") renderLeaderboard();
         if (state.view === "messaggi") renderMessages();
       }
