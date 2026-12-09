@@ -7,10 +7,10 @@ var SHELL = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/icon-180.png",
-  "/icons/icon-maskable-512.png",
+  "/icons/icon-192.PNG",
+  "/icons/icon-512.PNG",
+  "/icons/icon-180.PNG",
+  "/icons/icon-maskable-512.PNG",
   "/icons/icon.svg"
 ];
 
