@@ -487,6 +487,8 @@
       #menuBtn.open .line-bot { transform: translateY(-5px) rotate(-45deg); }
       /* Menu laterale a molla + voci a cascata */
       .drawer.open { animation: drawerIn .5s var(--spring); }
+      .drawer.closing { display: flex; animation: drawerOut .42s var(--spring) forwards; }
+      @keyframes drawerOut { from { transform: translateX(0); } to { transform: translateX(-105%); } }
       @keyframes drawerIn { from { transform: translateX(-105%); } to { transform: translateX(0); } }
       .drawer.open .nav-item { animation: navIn .5s var(--spring) both; }
       .drawer.open .nav-item:nth-child(1) { animation-delay: .05s; }
@@ -2123,8 +2125,15 @@
       renderThemeBtn();
 
       /* ================= Menu / viste ================= */
-      function openDrawer() { $("drawer").classList.add("open"); $("scrim").classList.add("open"); $("menuBtn").classList.add("open"); $("menuBtn").setAttribute("aria-label", "Chiudi il menu"); document.body.style.overflow = "hidden"; }
-      function closeDrawer() { $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); $("menuBtn").classList.remove("open"); $("menuBtn").setAttribute("aria-label", "Apri il menu"); document.body.style.overflow = ""; }
+      function openDrawer() { var d = $("drawer"); d.classList.remove("closing"); d.classList.add("open"); $("scrim").classList.add("open"); $("menuBtn").classList.add("open"); $("menuBtn").setAttribute("aria-label", "Chiudi il menu"); document.body.style.overflow = "hidden"; }
+      function closeDrawer() {
+        var d = $("drawer");
+        $("scrim").classList.remove("open"); $("menuBtn").classList.remove("open"); $("menuBtn").setAttribute("aria-label", "Apri il menu"); document.body.style.overflow = "";
+        if (!d.classList.contains("open")) return;
+        /* Animazione inversa: il menu scorre fuori piano, poi sparisce. */
+        d.classList.remove("open"); d.classList.add("closing");
+        setTimeout(function () { d.classList.remove("closing"); }, 430);
+      }
       $("menuBtn").addEventListener("click", function () { $("drawer").classList.contains("open") ? closeDrawer() : openDrawer(); });
       $("drawerClose").addEventListener("click", closeDrawer);
       /* Sezione "Funzioni del forum": si apre/chiude come le altre sezioni
