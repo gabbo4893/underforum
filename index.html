@@ -114,12 +114,12 @@
       .avatar.sm { width: 1.9rem; height: 1.9rem; font-size: 1rem; }
 
       /* ---------- Menu drawer ---------- */
-      .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 80; opacity: 0; pointer-events: none; transition: opacity .2s; }
+      .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
       .scrim.open { opacity: 1; pointer-events: auto; }
       .drawer {
-        position: fixed; top: 0; left: 0; bottom: 0; z-index: 90; width: min(320px, 88vw);
+        position: fixed; top: 0; left: 0; bottom: 0; z-index: 55; width: min(320px, 88vw);
         background: var(--bg-soft); border-right: 1px solid var(--border);
-        padding: calc(env(safe-area-inset-top, 0px) + 1rem + 10px) 1rem calc(env(safe-area-inset-bottom, 0px) + 1rem);
+        padding: calc(env(safe-area-inset-top, 0px) + 5.2rem) 1rem calc(env(safe-area-inset-bottom, 0px) + 1rem);
         display: none; flex-direction: column; gap: .4rem; overflow-y: auto;
       }
       .drawer.open { display: flex; animation: drawerIn .25s ease; }
@@ -152,7 +152,7 @@
         #menuBtn { display: none; }
         #drawerClose { display: none; }
         .scrim { display: none !important; }
-        .drawer { display: flex; }
+        .drawer { display: flex; padding-top: calc(env(safe-area-inset-top, 0px) + 1rem + 10px); }
       }
 
       /* ---------- Layout ---------- */
