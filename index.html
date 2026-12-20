@@ -569,6 +569,7 @@
           <li>🌙 <strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
           <li>📱 <strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
           <li>🔄 <strong>Aggiornamento automatico</strong> — i nuovi post e commenti compaiono da soli, senza ricaricare la pagina.</li>
+          <li>📊 <strong>Statistiche del forum</strong> — in Chi siamo vedi utenti, post e commenti veri, aggiornati in automatico.</li>
         </ul>
       </div>
     </aside>
@@ -622,6 +623,7 @@
       <section class="view" id="view-chisiamo">
         <h1 class="page-title">Chi siamo</h1>
         <p class="page-sub">UnderForum è il progetto di gruppo realizzato da otto studenti. Questi sono i componenti del gruppo.</p>
+        <div id="forumStats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.7rem;margin:0 0 1.2rem"></div>
         <div class="member-list" id="memberList"></div>
         <div style="margin-top:1.4rem;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface)">
           <h2 style="margin:0 0 .35rem;font-size:1.05rem">Potete trovarci sui social</h2>
@@ -2437,6 +2439,25 @@
         $("mineList").innerHTML = list.map(function (p) { return postCardHtml(p); }).join("");
         bindPostEvents($("mineList"));
       }
+      /* Statistiche vere del forum in Chi siamo: numeri reali dal database,
+         aggiornati a ogni render (quindi anche con l'aggiornamento automatico). */
+      function renderStats() {
+        var el = $("forumStats");
+        if (!el) return;
+        var comments = 0;
+        posts.forEach(function (p) { comments += (p.comments || []).length; });
+        var stats = [
+          { n: state.users.length, label: "Utenti registrati" },
+          { n: posts.length, label: "Post pubblicati" },
+          { n: comments, label: "Commenti" },
+          { n: 12, label: "Categorie" }
+        ];
+        el.innerHTML = stats.map(function (s) {
+          return '<div style="padding:.9rem .6rem;border:1px solid var(--border);border-radius:14px;background:var(--surface);text-align:center">' +
+            '<div style="font-size:1.7rem;font-weight:900;line-height:1;color:var(--accent)">' + s.n + '</div>' +
+            '<div style="margin-top:.35rem;font-size:.82rem;color:var(--muted)">' + s.label + '</div></div>';
+        }).join("");
+      }
       function renderMembers() {
         $("memberList").innerHTML = MEMBERS.map(function (m, i) {
           var av = avatarFor(m.name);
@@ -3831,7 +3852,7 @@
       }
 
       /* ================= Avvio ================= */
-      function renderAll() { renderCategories(); renderFavStrip(); renderSpotlight(); renderFeed(); updateMsgBadge(); bindProfileLinks(document); }
+      function renderAll() { renderCategories(); renderFavStrip(); renderSpotlight(); renderFeed(); renderStats(); updateMsgBadge(); bindProfileLinks(document); }
       renderMembers();
       renderHeader();
       renderAll();
