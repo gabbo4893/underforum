@@ -568,6 +568,7 @@
           <li>🏷️ <strong>Filtri per categoria e tag</strong> — trova i post per argomento o per tag.</li>
           <li>🌙 <strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
           <li>📱 <strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
+          <li>🔄 <strong>Aggiornamento automatico</strong> — i nuovi post e commenti compaiono da soli, senza ricaricare la pagina.</li>
         </ul>
       </div>
     </aside>
@@ -3843,7 +3844,49 @@
       checkDeepLink();
       loadFromCloud(true);
       window.addEventListener("hashchange", function () { pendingDeepLink = readPostHash(); checkDeepLink(); });
-      setInterval(function () { if (!document.hidden) loadFromCloud(false); }, 120000);
+      /* Aggiornamento quasi in tempo reale senza ricaricare la pagina:
+         ogni 8 secondi una richiesta leggera (solo id e punteggi di post
+         e commenti). Se qualcosa è cambiato rispetto a ciò che vedo,
+         ricarico i dati e ri-renderizzo sul posto: la pagina non si
+         ricarica e la posizione di scorrimento resta dov'è. Se l'utente
+         sta scrivendo o ha un modulo aperto, rimando al giro dopo per
+         non fargli perdere il testo. */
+      var liveSig = null, liveBusy = false;
+      function contentSig() {
+        var parts = [];
+        posts.forEach(function (p) {
+          parts.push(p.id + ":" + (p.score || 0) + ":" + (p.title || ""));
+          (p.comments || []).forEach(function (c) { parts.push(c.id + ":" + (c.score || 0)); });
+        });
+        return parts.join("|");
+      }
+      function userIsBusy() {
+        if (editingPostId !== null || editingCommentId !== null) return true;
+        if ($("postModal").classList.contains("open") || $("authModal").classList.contains("open")) return true;
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "INPUT") && ae.value) return true;
+        return false;
+      }
+      async function pollLive() {
+        if (!sbClient || document.hidden || liveBusy || !cloudReady) return;
+        liveBusy = true;
+        try {
+          var pr = await sbClient.from("posts").select("id,score,title");
+          var cr = await sbClient.from("comments").select("id,score");
+          if (!pr.error && !cr.error) {
+            var parts = [];
+            (pr.data || []).forEach(function (r) { parts.push((isNaN(Number(r.id)) ? r.id : Number(r.id)) + ":" + (r.score || 0) + ":" + (r.title || "")); });
+            (cr.data || []).forEach(function (r) { parts.push((isNaN(Number(r.id)) ? r.id : Number(r.id)) + ":" + (r.score || 0)); });
+            /* Ordine diverso tra db e locale: confronto come insieme. */
+            var remoteSig = parts.sort().join("|");
+            var localSig = contentSig().split("|").sort().join("|");
+            if (remoteSig !== localSig && !userIsBusy()) await loadFromCloud(false);
+          }
+        } catch (e) { /* rete assente: riprovo al prossimo giro */ }
+        liveBusy = false;
+      }
+      setInterval(pollLive, 8000);
+      setInterval(function () { if (!document.hidden && !userIsBusy()) loadFromCloud(false); }, 120000);
       document.addEventListener("visibilitychange", function () { if (!document.hidden) loadFromCloud(false); });
       /* Se la finestra passa da mobile a PC (o viceversa), la griglia categorie
          si adatta: su PC tutte visibili, su mobile solo le prime 2 + pulsante. */
