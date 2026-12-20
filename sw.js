@@ -2,7 +2,7 @@
    velocizza i caricamenti successivi. Le pagine vengono sempre prese
    dalla rete quando c'è connessione (così gli aggiornamenti arrivano),
    con la cache come riserva offline; icone e manifest stanno in cache. */
-var CACHE = "underforum-v1";
+var CACHE = "underforum-v2";
 var SHELL = [
   "/",
   "/index.html",

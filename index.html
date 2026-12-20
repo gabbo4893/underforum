@@ -487,7 +487,7 @@
       #menuBtn.open .line-bot { transform: translateY(-5px) rotate(-45deg); }
       /* Menu laterale a molla + voci a cascata */
       .drawer.open { animation: drawerIn .5s var(--spring); }
-      .drawer.closing { display: flex; animation: drawerOut .42s var(--spring) forwards; }
+      .drawer.closing { display: flex; animation: drawerOut .55s var(--spring) forwards; }
       @keyframes drawerOut { from { transform: translateX(0); } to { transform: translateX(-105%); } }
       @keyframes drawerIn { from { transform: translateX(-105%); } to { transform: translateX(0); } }
       .drawer.open .nav-item { animation: navIn .5s var(--spring) both; }
@@ -2132,7 +2132,7 @@
         if (!d.classList.contains("open")) return;
         /* Animazione inversa: il menu scorre fuori piano, poi sparisce. */
         d.classList.remove("open"); d.classList.add("closing");
-        setTimeout(function () { d.classList.remove("closing"); }, 430);
+        setTimeout(function () { d.classList.remove("closing"); }, 560);
       }
       $("menuBtn").addEventListener("click", function () { $("drawer").classList.contains("open") ? closeDrawer() : openDrawer(); });
       $("drawerClose").addEventListener("click", closeDrawer);
