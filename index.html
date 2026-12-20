@@ -64,6 +64,7 @@
       html { scroll-behavior: smooth; }
       body {
         margin: 0;
+        overscroll-behavior-y: none;
         background: var(--bg);
         color: var(--text);
         font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -2122,8 +2123,8 @@
       renderThemeBtn();
 
       /* ================= Menu / viste ================= */
-      function openDrawer() { $("drawer").classList.add("open"); $("scrim").classList.add("open"); $("menuBtn").classList.add("open"); $("menuBtn").setAttribute("aria-label", "Chiudi il menu"); }
-      function closeDrawer() { $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); $("menuBtn").classList.remove("open"); $("menuBtn").setAttribute("aria-label", "Apri il menu"); }
+      function openDrawer() { $("drawer").classList.add("open"); $("scrim").classList.add("open"); $("menuBtn").classList.add("open"); $("menuBtn").setAttribute("aria-label", "Chiudi il menu"); document.body.style.overflow = "hidden"; }
+      function closeDrawer() { $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); $("menuBtn").classList.remove("open"); $("menuBtn").setAttribute("aria-label", "Apri il menu"); document.body.style.overflow = ""; }
       $("menuBtn").addEventListener("click", function () { $("drawer").classList.contains("open") ? closeDrawer() : openDrawer(); });
       $("drawerClose").addEventListener("click", closeDrawer);
       /* Sezione "Funzioni del forum": si apre/chiude come le altre sezioni
