@@ -2311,7 +2311,7 @@
       }
       function blockBtnHtml(item) {
         if (!state.user || item.anon || !item.author || item.author === state.user.nickname) return "";
-        return '<button class="act-btn" data-block="' + esc(item.author) + '">Blocca</button>';
+        return '<button class="act-btn" data-block="' + esc(item.author) + '">🚫 Blocca</button>';
       }
       /* Voce "Segnala" del menu "···": stessa condizione di Blocca (solo
          da loggati, solo su contenuti firmati DEGLI ALTRI, mai anonimi,
@@ -3633,7 +3633,7 @@
         html += '<div class="badge-row" style="margin-bottom:1rem">' + BADGES.map(function (b) { return '<span class="badge' + (st.points >= b.need ? ' earned' : '') + '">' + b.name + '</span>'; }).join("") + '</div>';
         if (!isMe) {
           html += '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.1rem"><button class="btn primary" id="profMsgBtn">💬 Messaggio</button>' +
-            (isBlocked ? '<button class="btn" id="profBlockBtn">Sblocca</button>' : '<button class="btn danger" id="profBlockBtn">Blocca</button>') +
+            (isBlocked ? '<button class="btn" id="profBlockBtn">Sblocca</button>' : '<button class="btn danger" id="profBlockBtn">🚫 Blocca</button>') +
             '<button class="btn" id="profRankBtn">Vedi in classifica</button></div>';
         } else {
           html += '<p style="color:var(--muted)">Questo è il tuo profilo. Puoi modificarlo dalla sezione Account.</p>';
