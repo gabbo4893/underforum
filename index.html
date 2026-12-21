@@ -3825,7 +3825,8 @@
         html += '<div class="panel" style="margin-top:1rem"><h3>Utenti bloccati</h3>';
         if (!state.blocked.length) html += '<p style="color:var(--muted);margin:0">Non hai bloccato nessuno. Puoi bloccare un utente dal menu “···” accanto ai suoi post e commenti: i suoi contenuti non ti verranno più mostrati.</p>';
         else html += state.blocked.map(function (n) {
-          return '<div class="blocked-row"><span><strong>' + esc(n) + '</strong></span><button class="btn sm" data-unblock="' + esc(n) + '">Sblocca</button></div>';
+          var ba = avatarFor(n);
+          return '<div class="blocked-row"><span style="display:flex;align-items:center;gap:.6rem"><span class="avatar sm" style="background:' + ba.color + '33;border-color:' + ba.color + '">' + ba.emoji + '</span><strong>' + esc(n) + '</strong></span><button class="btn sm" data-unblock="' + esc(n) + '">Sblocca</button></div>';
         }).join("");
         html += "</div>";
         html += reportsSectionHtml();
