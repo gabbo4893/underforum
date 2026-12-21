@@ -531,6 +531,10 @@
       .cat-ico { font-weight: 800; font-size: .95rem; }
       .avatar { overflow: hidden; }
       .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      /* Il menu ··· deve stare sopra il post successivo, non sotto */
+      .post-card { position: relative; }
+      .post-card:has(.more-menu.open) { z-index: 40; }
+      .more-menu { z-index: 50; }
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
       }
