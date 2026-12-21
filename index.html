@@ -520,6 +520,13 @@
       /* Tasti che si schiacciano piano sotto il dito */
       .btn, .icon-btn, .nav-item, .chip { transition: transform .18s var(--spring), background .2s ease, border-color .2s ease, color .2s ease; }
       .btn:active, .icon-btn:active, .nav-item:active, .chip:active { transform: scale(.96); }
+      /* ---------- Stile più umano, meno da AI ---------- */
+      body, h1, h2, h3, .display, .brand-name { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      .page-title { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; letter-spacing: 0; }
+      .topbar, .drawer { background: var(--bg); backdrop-filter: none; }
+      .post-card, .cat-card, .member, .modal { border-radius: 10px; box-shadow: none; }
+      .btn, .icon-btn, .nav-item, .chip, .input { border-radius: 8px; }
+      .cat-ico { font-weight: 800; font-size: .95rem; }
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
       }
@@ -589,34 +596,34 @@
       <div class="drawer-features collapsed" id="drawerFeatures">
         <button class="features-toggle" id="featuresToggle" type="button" aria-expanded="false">▸ Funzioni del forum</button>
         <ul>
-          <li>👤 <strong>Registrazione e accesso</strong> — crea un account con nickname, email e password per pubblicare.</li>
-          <li>👻 <strong>Post anonimi</strong> — pubblica senza mostrare il tuo nickname.</li>
-          <li>📷 <strong>Post con foto e sondaggi</strong> — allega una foto o aggiungi un sondaggio al post.</li>
-          <li>💬 <strong>Commenti con foto</strong> — rispondi ai post anche con una foto.</li>
-          <li>👍 <strong>Voti su e giù</strong> — vota post e commenti: i migliori salgono.</li>
-          <li>😀 <strong>Reazioni emoji</strong> — reagisci con un'emoji a post e commenti.</li>
-          <li>🔖 <strong>Salvataggi</strong> — salva i post con il segnalibro e ritrovali in Salvati.</li>
-          <li>📝 <strong>I miei post</strong> — tutti i post che hai pubblicato, anche quelli anonimi, in un unico posto.</li>
-          <li>✉️ <strong>Messaggi privati</strong> — scrivi in privato agli altri utenti del forum.</li>
-          <li>🚫 <strong>Bloccare utenti</strong> — nascondi i contenuti di chi non vuoi più vedere.</li>
-          <li>🗑️ <strong>Elimina i tuoi contenuti</strong> — cancella i tuoi post e commenti (l'admin può eliminare quelli di tutti).</li>
-          <li>✏️ <strong>Modifica post e commenti</strong> — solo l'autore può correggere titolo e testo dei propri contenuti.</li>
-          <li>🚩 <strong>Segnala contenuti offensivi</strong> — segnala un post o un commento all'admin del forum.</li>
-          <li>💬 <strong>Rispondi a un commento</strong> — la risposta sta sotto il commento a cui rispondi.</li>
-          <li>🔗 <strong>Copia link diretto</strong> — condividi il link a un post preciso.</li>
-          <li>🙋 <strong>Filtro senza risposta</strong> — mostra solo i post che aspettano ancora una risposta.</li>
-          <li>🔍 <strong>Ricerca utenti</strong> — trova un utente per nickname in Classifica.</li>
-          <li>🏆 <strong>Classifica, reputazione e badge</strong> — punti aiuto, livelli e badge per chi aiuta di più.</li>
-          <li>✓ <strong>Segna come soluzione</strong> — l'autore del post segna la risposta migliore.</li>
-          <li>⭐ <strong>Post in evidenza e più discussi</strong> — i post fissati e quelli con più commenti.</li>
-          <li>✨ <strong>Under AI</strong> — chiedi una cosa e ti risponde citando i post del forum.</li>
-          <li>🛡️ <strong>Under AI filtra i contenuti offensivi</strong> — i post e i commenti offensivi finiscono in revisione: restano nascosti finché l'admin non li conferma o li elimina, e se li elimina Under AI avvisa l'autore in privato.</li>
-          <li>🏷️ <strong>Filtri per categoria e tag</strong> — trova i post per argomento o per tag.</li>
-          <li>🌙 <strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
-          <li>📱 <strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
-          <li>🔄 <strong>Aggiornamento automatico</strong> — i nuovi post e commenti compaiono da soli, senza ricaricare la pagina.</li>
-          <li>📊 <strong>Statistiche del forum</strong> — in Chi siamo vedi utenti, post e commenti veri, aggiornati in automatico.</li>
-          <li>🎞️ <strong>Animazioni fluide</strong> — menu, finestre e post si muovono piano, in stile app.</li>
+          <li><strong>Registrazione e accesso</strong> — crea un account con nickname, email e password per pubblicare.</li>
+          <li><strong>Post anonimi</strong> — pubblica senza mostrare il tuo nickname.</li>
+          <li><strong>Post con foto e sondaggi</strong> — allega una foto o aggiungi un sondaggio al post.</li>
+          <li><strong>Commenti con foto</strong> — rispondi ai post anche con una foto.</li>
+          <li><strong>Voti su e giù</strong> — vota post e commenti: i migliori salgono.</li>
+          <li><strong>Reazioni emoji</strong> — reagisci con un'emoji a post e commenti.</li>
+          <li><strong>Salvataggi</strong> — salva i post con il segnalibro e ritrovali in Salvati.</li>
+          <li><strong>I miei post</strong> — tutti i post che hai pubblicato, anche quelli anonimi, in un unico posto.</li>
+          <li><strong>Messaggi privati</strong> — scrivi in privato agli altri utenti del forum.</li>
+          <li><strong>Bloccare utenti</strong> — nascondi i contenuti di chi non vuoi più vedere.</li>
+          <li><strong>Elimina i tuoi contenuti</strong> — cancella i tuoi post e commenti (l'admin può eliminare quelli di tutti).</li>
+          <li><strong>Modifica post e commenti</strong> — solo l'autore può correggere titolo e testo dei propri contenuti.</li>
+          <li><strong>Segnala contenuti offensivi</strong> — segnala un post o un commento all'admin del forum.</li>
+          <li><strong>Rispondi a un commento</strong> — la risposta sta sotto il commento a cui rispondi.</li>
+          <li><strong>Copia link diretto</strong> — condividi il link a un post preciso.</li>
+          <li><strong>Filtro senza risposta</strong> — mostra solo i post che aspettano ancora una risposta.</li>
+          <li><strong>Ricerca utenti</strong> — trova un utente per nickname in Classifica.</li>
+          <li><strong>Classifica, reputazione e badge</strong> — punti aiuto, livelli e badge per chi aiuta di più.</li>
+          <li><strong>Segna come soluzione</strong> — l'autore del post segna la risposta migliore.</li>
+          <li><strong>Post in evidenza e più discussi</strong> — i post fissati e quelli con più commenti.</li>
+          <li><strong>Under AI</strong> — chiedi una cosa e ti risponde citando i post del forum.</li>
+          <li><strong>Under AI filtra i contenuti offensivi</strong> — i post e i commenti offensivi finiscono in revisione: restano nascosti finché l'admin non li conferma o li elimina, e se li elimina Under AI avvisa l'autore in privato.</li>
+          <li><strong>Filtri per categoria e tag</strong> — trova i post per argomento o per tag.</li>
+          <li><strong>Tema scuro e chiaro</strong> — passa dalla modalità scura a quella chiara.</li>
+          <li><strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
+          <li><strong>Aggiornamento automatico</strong> — i nuovi post e commenti compaiono da soli, senza ricaricare la pagina.</li>
+          <li><strong>Statistiche del forum</strong> — in Chi siamo vedi utenti, post e commenti veri, aggiornati in automatico.</li>
+          <li><strong>Animazioni fluide</strong> — menu, finestre e post si muovono piano, in stile app.</li>
         </ul>
       </div>
     </aside>
@@ -656,7 +663,7 @@
             <button class="chip on" data-sort="recenti">Più recenti</button>
             <button class="chip" data-sort="votati">Più votati</button>
             <button class="chip" data-sort="discussi">Più discussi</button>
-            <button class="chip" id="unansweredChip">🙋 Senza risposta</button>
+            <button class="chip" id="unansweredChip">Senza risposta</button>
           </div>
         </div>
         <p id="sortNote" style="margin:0 0 .9rem;color:var(--muted);font-size:.88rem"></p>
@@ -913,10 +920,10 @@
 
       /* ================= Dati ================= */
       var CATEGORIES = [
-        { name: "Casa", icon: "🏠", color: "#38bdf8" }, { name: "Auto", icon: "🚗", color: "#818cf8" }, { name: "Moto", icon: "🏍️", color: "#a78bfa" },
-        { name: "Informatica", icon: "💻", color: "#60a5fa" }, { name: "Giardinaggio", icon: "🌱", color: "#2dd4bf" }, { name: "Lavoro", icon: "💼", color: "#94a3b8" },
-        { name: "Scuola", icon: "📚", color: "#6366f1" }, { name: "Sport", icon: "⚽", color: "#22d3ee" }, { name: "Cucina", icon: "🍳", color: "#e879f9" },
-        { name: "Viaggi", icon: "✈️", color: "#0ea5e9" }, { name: "Musica", icon: "🎵", color: "#c084fc" }, { name: "Altro", icon: "💬", color: "#64748b" }
+        { name: "Casa", icon: "C", color: "#5b8db8" }, { name: "Auto", icon: "A", color: "#7a7fb8" }, { name: "Moto", icon: "M", color: "#8a7bb8" },
+        { name: "Informatica", icon: "I", color: "#5b7fb8" }, { name: "Giardinaggio", icon: "G", color: "#5ba88f" }, { name: "Lavoro", icon: "L", color: "#8a94a6" },
+        { name: "Scuola", icon: "S", color: "#6b6fb8" }, { name: "Sport", icon: "S", color: "#5b9db8" }, { name: "Cucina", icon: "C", color: "#a87ba8" },
+        { name: "Viaggi", icon: "V", color: "#5b8fa8" }, { name: "Musica", icon: "M", color: "#8f7bb8" }, { name: "Altro", icon: "A", color: "#7a8699" }
       ];
       function catColor(name) { var c = CATEGORIES.filter(function (x) { return x.name === name; })[0]; return c ? c.color : "#64748b"; }
       var MEMBERS = [
@@ -2438,8 +2445,8 @@
         var featured = visible.slice().sort(function (a, b) { return b.score - a.score; })[0];
         var discussed = visible.slice().sort(function (a, b) { return b.comments.length - a.comments.length; })[0];
         var html = "";
-        if (featured) html += '<div class="section-head"><h2>⭐ In evidenza</h2><p>Il post con più voti del forum</p></div>' + postCardHtml(featured);
-        if (discussed && discussed !== featured) html += '<div class="section-head"><h2>🔥 I più discussi</h2><p>La conversazione più viva del momento</p></div>' + postCardHtml(discussed);
+        if (featured) html += '<div class="section-head"><h2>In evidenza</h2><p>Il post con più voti del forum</p></div>' + postCardHtml(featured);
+        if (discussed && discussed !== featured) html += '<div class="section-head"><h2>I più discussi</h2><p>La conversazione più viva del momento</p></div>' + postCardHtml(discussed);
         wrap.innerHTML = html;
         bindPostEvents(wrap);
       }
