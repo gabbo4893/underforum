@@ -2868,6 +2868,7 @@
         }
         root.querySelectorAll("[data-block]").forEach(function (b) {
           b.addEventListener("click", function () {
+            if (!requireLogin("bloccare un utente")) return;
             var nick = b.getAttribute("data-block");
             confirmAction("Bloccare " + nick + "?", "Non vedrai più i suoi post e commenti. Puoi sbloccarlo quando vuoi da Account.", "Blocca", function () {
               if (state.blocked.indexOf(nick) === -1) state.blocked.push(nick);
@@ -3631,7 +3632,7 @@
         if (isBlocked) html += '<p style="color:var(--red);font-weight:700">Hai bloccato questo utente: i suoi contenuti non ti vengono mostrati.</p>';
         html += '<div class="profile-stats"><div class="stat"><div class="num">' + st.points + '</div><div class="lbl">Punti</div></div><div class="stat"><div class="num">' + st.posts + '</div><div class="lbl">Post</div></div><div class="stat"><div class="num">' + st.comments + '</div><div class="lbl">Commenti</div></div><div class="stat"><div class="num">' + st.solutions + '</div><div class="lbl">Soluzioni</div></div></div>';
         html += '<div class="badge-row" style="margin-bottom:1rem">' + BADGES.map(function (b) { return '<span class="badge' + (st.points >= b.need ? ' earned' : '') + '">' + b.name + '</span>'; }).join("") + '</div>';
-        if (!isMe) {
+        if (!isMe && state.user) {
           html += '<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.1rem"><button class="btn primary" id="profMsgBtn">💬 Messaggio</button>' +
             (isBlocked ? '<button class="btn" id="profBlockBtn">Sblocca</button>' : '<button class="btn danger" id="profBlockBtn">🚫 Blocca</button>') +
             '<button class="btn" id="profRankBtn">Vedi in classifica</button></div>';
