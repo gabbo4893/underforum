@@ -831,7 +831,7 @@
             </div>
           </div>
           <label class="check"><input type="checkbox" id="postAnon" /> Pubblica come anonimo <span style="color:var(--faint); font-weight:600">(il tuo nickname non verrà mostrato)</span></label>
-          <button class="btn primary" id="postSubmitBtn" type="submit" disabled style="width:100%; margin-top:.6rem">Pubblica il post</button>
+          <button class="btn primary" id="postSubmitBtn" type="submit" style="width:100%; margin-top:.6rem">Pubblica il post</button>
           <p class="hint" id="postSubmitHint" style="text-align:center">Il pulsante si attiva solo quando titolo e contenuto sono compilati.</p>
         </form>
       </div>
@@ -925,10 +925,10 @@
 
       /* ================= Dati ================= */
       var CATEGORIES = [
-        { name: "Casa", icon: "C", color: "#5b8db8" }, { name: "Auto", icon: "A", color: "#7a7fb8" }, { name: "Moto", icon: "M", color: "#8a7bb8" },
-        { name: "Informatica", icon: "I", color: "#5b7fb8" }, { name: "Giardinaggio", icon: "G", color: "#5ba88f" }, { name: "Lavoro", icon: "L", color: "#8a94a6" },
-        { name: "Scuola", icon: "S", color: "#6b6fb8" }, { name: "Sport", icon: "S", color: "#5b9db8" }, { name: "Cucina", icon: "C", color: "#a87ba8" },
-        { name: "Viaggi", icon: "V", color: "#5b8fa8" }, { name: "Musica", icon: "M", color: "#8f7bb8" }, { name: "Altro", icon: "A", color: "#7a8699" }
+        { name: "Casa", icon: "", color: "#5b8db8" }, { name: "Auto", icon: "", color: "#7a7fb8" }, { name: "Moto", icon: "", color: "#8a7bb8" },
+        { name: "Informatica", icon: "", color: "#5b7fb8" }, { name: "Giardinaggio", icon: "", color: "#5ba88f" }, { name: "Lavoro", icon: "", color: "#8a94a6" },
+        { name: "Scuola", icon: "", color: "#6b6fb8" }, { name: "Sport", icon: "", color: "#5b9db8" }, { name: "Cucina", icon: "", color: "#a87ba8" },
+        { name: "Viaggi", icon: "", color: "#5b8fa8" }, { name: "Musica", icon: "", color: "#8f7bb8" }, { name: "Altro", icon: "", color: "#7a8699" }
       ];
       function catColor(name) { var c = CATEGORIES.filter(function (x) { return x.name === name; })[0]; return c ? c.color : "#64748b"; }
       var MEMBERS = [
@@ -2407,7 +2407,7 @@
         var cards = ['<button class="cat-card' + (state.category === "Tutte" ? " active" : "") + '" data-cat="Tutte"><span class="cat-ico">🌍</span><span class="cat-name">Tutte</span><span class="cat-count">' + countable.length + ' post</span></button>'];
         CATEGORIES.forEach(function (c) {
           var n = countable.filter(function (p) { return p.category === c.name; }).length;
-          cards.push('<button class="cat-card' + (state.category === c.name ? " active" : "") + '" data-cat="' + c.name + '" style="--cat:' + c.color + '"><span class="cat-ico" style="background:' + c.color + '22;border-color:' + c.color + '66">' + c.icon + '</span><span class="cat-name">' + c.name + '</span><span class="cat-count">' + n + ' post</span></button>');
+          cards.push('<button class="cat-card' + (state.category === c.name ? " active" : "") + '" data-cat="' + c.name + '" style="--cat:' + c.color + '"><span class="cat-name">' + c.name + '</span><span class="cat-count">' + n + ' post</span></button>');
         });
         /* Solo su schermi piccoli (max 760px, come il resto del layout mobile)
            la griglia parte chiusa: prime 2 (Tutte + Casa) + la categoria attiva
@@ -2439,9 +2439,9 @@
         var strip = $("favStrip");
         if (!state.user || !state.user.favorites.length) { strip.classList.remove("show"); strip.innerHTML = ""; return; }
         strip.classList.add("show");
-        strip.innerHTML = '<span class="lbl">★ Le tue preferite</span>' + state.user.favorites.map(function (f) {
+        strip.innerHTML = '<span class="lbl">Le tue preferite</span>' + state.user.favorites.map(function (f) {
           var c = CATEGORIES.filter(function (x) { return x.name === f; })[0];
-          return '<button class="chip' + (state.category === f ? " on" : "") + '" data-fav="' + f + '">' + (c ? c.icon + " " : "") + f + '</button>';
+          return '<button class="chip' + (state.category === f ? " on" : "") + '" data-fav="' + f + '">' + f + '</button>';
         }).join("");
         strip.querySelectorAll("[data-fav]").forEach(function (b) {
           b.addEventListener("click", function () { state.category = b.getAttribute("data-fav"); renderAll(); });
@@ -3447,7 +3447,7 @@
 
       /* ================= Nuovo post ================= */
       var catSelect = $("postCat");
-      catSelect.innerHTML = CATEGORIES.map(function (c) { return '<option value="' + c.name + '">' + c.icon + " " + c.name + "</option>"; }).join("");
+      catSelect.innerHTML = CATEGORIES.map(function (c) { return '<option value="' + c.name + '">' + c.name + "</option>"; }).join("");
       /* Un post è vuoto se, tolti spazi, righe vuote e caratteri invisibili,
          non resta nessun carattere visibile: quel controllo vale sia per il titolo sia per il contenuto. */
       function stripInvisiblePostChars(s) {
@@ -3476,7 +3476,7 @@
       function refreshPostSubmitState(showError) {
         var msg = postValidationError();
         var btn = $("postSubmitBtn");
-        if (btn) btn.disabled = !!msg;
+        if (btn) btn.disabled = false;
         var titleEl = $("postTitle"), bodyEl = $("postBody");
         var titleEmpty = visiblePostChars(titleEl.value).length === 0;
         var bodyEmpty = visiblePostChars(bodyEl.value).length === 0;
@@ -3534,7 +3534,7 @@
         var err = $("postErr");
         function fail(msg) {
           err.textContent = msg; err.classList.add("show");
-          var btn = $("postSubmitBtn"); if (btn) btn.disabled = !!postValidationError();
+          var btn = $("postSubmitBtn"); if (btn) btn.disabled = false;
           $("postTitle").classList.toggle("invalid", visiblePostChars($("postTitle").value).length === 0);
           $("postBody").classList.toggle("invalid", visiblePostChars($("postBody").value).length === 0);
         }
@@ -3621,7 +3621,7 @@
         if (bio) html += '<p style="color:var(--muted);margin:0 0 .6rem">' + esc(bio) + '</p>';
         var regProf = registeredUserFor(nick);
         var favs = regProf && regProf.favorites ? regProf.favorites : [];
-        if (favs.length) html += '<div style="margin:0 0 .8rem"><p style="margin:0 0 .35rem;color:var(--muted);font-weight:700;font-size:.9rem">Categorie preferite</p><div class="tags" style="margin-bottom:0">' + favs.map(function (f) { var cc = CATEGORIES.filter(function (x) { return x.name === f; })[0]; return '<span class="tag" style="cursor:default">' + (cc ? cc.icon + " " : "") + esc(f) + '</span>'; }).join("") + '</div></div>';
+        if (favs.length) html += '<div style="margin:0 0 .8rem"><p style="margin:0 0 .35rem;color:var(--muted);font-weight:700;font-size:.9rem">Categorie preferite</p><div class="tags" style="margin-bottom:0">' + favs.map(function (f) { var cc = CATEGORIES.filter(function (x) { return x.name === f; })[0]; return '<span class="tag" style="cursor:default">' + esc(f) + '</span>'; }).join("") + '</div></div>';
         if (isBlocked) html += '<p style="color:var(--red);font-weight:700">Hai bloccato questo utente: i suoi contenuti non ti vengono mostrati.</p>';
         html += '<div class="profile-stats"><div class="stat"><div class="num">' + st.points + '</div><div class="lbl">Punti</div></div><div class="stat"><div class="num">' + st.posts + '</div><div class="lbl">Post</div></div><div class="stat"><div class="num">' + st.comments + '</div><div class="lbl">Commenti</div></div><div class="stat"><div class="num">' + st.solutions + '</div><div class="lbl">Soluzioni</div></div></div>';
         html += '<div class="badge-row" style="margin-bottom:1rem">' + BADGES.map(function (b) { return '<span class="badge' + (st.points >= b.need ? ' earned' : '') + '">' + b.name + '</span>'; }).join("") + '</div>';
@@ -3813,7 +3813,7 @@
           '<div class="field"><label for="bioInput">Bio</label><textarea class="input" id="bioInput" maxlength="240" placeholder="Racconta in due righe chi sei e di cosa ti occupi…" style="min-height:5rem">' + esc(u.bio) + '</textarea><p class="hint">La bio compare nel tuo profilo e aiuta gli altri a capire in cosa puoi aiutarli.</p></div>' +
           '<div class="field"><label>Le tue categorie preferite</label><div class="fav-grid">' +
           CATEGORIES.map(function (c) {
-            return '<label class="check"><input type="checkbox" name="favCat" value="' + c.name + '"' + (u.favorites.indexOf(c.name) !== -1 ? " checked" : "") + ' /> ' + c.icon + " " + c.name + "</label>";
+            return '<label class="check"><input type="checkbox" name="favCat" value="' + c.name + '"' + (u.favorites.indexOf(c.name) !== -1 ? " checked" : "") + ' /> ' + c.name + "</label>";
           }).join("") + '</div><p class="hint">Le preferite compaiono in cima alla Home, così arrivi subito agli argomenti che segui.</p></div>' +
           '<div class="form-ok" id="profileOk">Profilo aggiornato!</div>' +
           '<button class="btn primary" type="submit">Salva il profilo</button></form>';
