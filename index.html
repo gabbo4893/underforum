@@ -3655,9 +3655,15 @@
           go("messaggi");
         });
         if (blockBtn) blockBtn.addEventListener("click", function () {
-          if (isBlocked) { state.blocked = state.blocked.filter(function (n) { return n !== nick; }); cloudSyncBlocked(nick, false); toast(nick + " sbloccato"); }
-          else { if (state.blocked.indexOf(nick) === -1) state.blocked.push(nick); cloudSyncBlocked(nick, true); toast("Hai bloccato " + nick); }
-          closeModal("profileModal"); refresh(); if (state.view === "account") renderAccount();
+          if (isBlocked) {
+            state.blocked = state.blocked.filter(function (n) { return n !== nick; }); cloudSyncBlocked(nick, false); toast(nick + " sbloccato");
+            closeModal("profileModal"); refresh(); if (state.view === "account") renderAccount();
+          } else {
+            confirmAction("Bloccare " + nick + "?", "Non vedrai più i suoi post e commenti. Puoi sbloccarlo quando vuoi da Account.", "Blocca", function () {
+              if (state.blocked.indexOf(nick) === -1) state.blocked.push(nick); cloudSyncBlocked(nick, true); toast("Hai bloccato " + nick);
+              closeModal("profileModal"); refresh(); if (state.view === "account") renderAccount();
+            });
+          }
         });
         if (rankBtn) rankBtn.addEventListener("click", function () { closeModal("profileModal"); go("classifica"); });
         openModal("profileModal");
