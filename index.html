@@ -527,6 +527,8 @@
       .post-card, .cat-card, .member, .modal { border-radius: 10px; box-shadow: none; }
       .btn, .icon-btn, .nav-item, .chip, .input { border-radius: 8px; }
       .cat-ico { font-weight: 800; font-size: .95rem; }
+      .avatar { overflow: hidden; }
+      .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
       }
@@ -623,6 +625,7 @@
           <li><strong>App installabile</strong> — installa il forum sul telefono come un'app.</li>
           <li><strong>Aggiornamento automatico</strong> — i nuovi post e commenti compaiono da soli, senza ricaricare la pagina.</li>
           <li><strong>Statistiche del forum</strong> — in Chi siamo vedi utenti, post e commenti veri, aggiornati in automatico.</li>
+          <li><strong>Foto profilo</strong> — in Account puoi caricare una tua foto come avatar.</li>
           <li><strong>Animazioni fluide</strong> — menu, finestre e post si muovono piano, in stile app.</li>
         </ul>
       </div>
@@ -2092,10 +2095,14 @@
       function isBlockedAuthor(item) { return item.author && state.blocked.indexOf(item.author) !== -1; }
       function findPost(id) { for (var i = 0; i < posts.length; i++) if (posts[i].id === id) return posts[i]; return null; }
       function initials(name) { return name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase(); }
+      function avatarInner(av) {
+        if (av && String(av).indexOf("data:image") === 0) return '<img src="' + av + '" alt="" />';
+        return av;
+      }
       function avatarFor(nick) {
         var reg = registeredUserFor(nick);
-        if (reg) return { emoji: reg.avatar, color: reg.avatarColor };
-        if (state.user && nick === state.user.nickname) return { emoji: state.user.avatar, color: state.user.avatarColor };
+        if (reg) return { emoji: avatarInner(reg.avatar), color: reg.avatarColor };
+        if (state.user && nick === state.user.nickname) return { emoji: avatarInner(state.user.avatar), color: state.user.avatarColor };
         var h = 0; for (var i = 0; i < nick.length; i++) h = (h * 31 + nick.charCodeAt(i)) >>> 0;
         return { emoji: AVATARS[h % AVATARS.length], color: AVATAR_COLORS[h % AVATAR_COLORS.length] };
       }
@@ -2522,7 +2529,8 @@
       function renderMembers() {
         $("memberList").innerHTML = MEMBERS.map(function (m, i) {
           var av = avatarFor(m.name);
-          return '<div class="member"><span class="avatar" style="background:' + av.color + '33;border-color:' + av.color + ';width:3rem;height:3rem;font-size:1.4rem">' + av.emoji + '</span>' +
+          var initials = m.name.split(" ").map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase();
+          return '<div class="member"><span class="avatar" style="background:' + av.color + '33;border-color:' + av.color + ';width:3rem;height:3rem;font-size:1.05rem;font-weight:800">' + initials + '</span>' +
             '<span><span class="who">' + esc(m.name) + '</span><br /><span class="role">' + (m.lead ? '<span class="crown">Referente del gruppo</span><br />' : '') + 'Gruppo UnderForum</span></span></div>';
         }).join("");
       }
@@ -3793,6 +3801,9 @@
           }).join("") + '</div></div>';
 
         html += '<form class="panel" id="profileForm"><h3 style="margin-bottom:1rem">Personalizza il profilo</h3>' +
+          '<div class="field"><label>Foto profilo</label><div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center"><label class="btn" for="avatarPhotoInput" style="cursor:pointer">Carica una foto</label><input type="file" id="avatarPhotoInput" accept="image/*" style="display:none" />' +
+          (String(u.avatar).indexOf("data:image") === 0 ? '<button type="button" class="btn" id="avatarPhotoRemove">Rimuovi foto</button>' : '') +
+          '</div><p class="hint">La foto compare accanto ai tuoi post, commenti e messaggi. Se non la carichi, resta l\'avatar qui sotto.</p></div>' +
           '<div class="field"><label>Avatar</label><div class="avatar-picker" id="avatarPicker">' +
           AVATARS.map(function (a) { return '<button type="button" class="avatar-opt' + (u.avatar === a ? " on" : "") + '" data-avatar="' + a + '">' + a + '</button>'; }).join("") + '</div></div>' +
           '<div class="field"><label>Colore avatar</label><div class="color-picker" id="colorPicker">' +
@@ -3816,9 +3827,37 @@
 
         function paintAvatar() {
           var a = $("accountAvatar");
-          a.textContent = u.avatar; a.style.background = u.avatarColor + "33"; a.style.borderColor = u.avatarColor;
+          a.innerHTML = avatarInner(u.avatar); a.style.background = u.avatarColor + "33"; a.style.borderColor = u.avatarColor;
         }
         paintAvatar();
+        var photoInput = $("avatarPhotoInput");
+        if (photoInput) photoInput.addEventListener("change", function () {
+          var file = photoInput.files && photoInput.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () {
+              var side = Math.min(img.width, img.height);
+              var cv = document.createElement("canvas"); cv.width = 256; cv.height = 256;
+              cv.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+              u.avatar = cv.toDataURL("image/jpeg", 0.85);
+              paintAvatar(); renderHeader(); renderAll(); saveState(); cloudUpsertProfile(u);
+              toast("Foto profilo aggiornata");
+              renderAccount();
+            };
+            img.onerror = function () { toast("Foto non valida, prova con un\'altra immagine"); };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+        var photoRemove = $("avatarPhotoRemove");
+        if (photoRemove) photoRemove.addEventListener("click", function () {
+          u.avatar = AVATARS[0];
+          paintAvatar(); renderHeader(); renderAll(); saveState(); cloudUpsertProfile(u);
+          toast("Foto profilo rimossa");
+          renderAccount();
+        });
         $("logoutBtn2").addEventListener("click", performLogout);
         body.querySelectorAll("[data-avatar]").forEach(function (b) {
           b.addEventListener("click", function () {
